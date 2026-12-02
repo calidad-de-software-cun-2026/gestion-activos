@@ -41,6 +41,73 @@ gestion-activos/
 └── app/
 ```
 
+## Cómo correr cada parte
+
+### Backend (`backend/`)
+
+1. Copia `backend/.env.example` a `backend/.env` y completa valores.
+2. Crea entorno e instala dependencias:
+
+```bash
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+3. Ejecuta la API:
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+4. Verificaciones:
+
+```bash
+ruff check .
+pytest
+```
+
+### Web (`web/`)
+
+1. Copia `web/.env.example` a `web/.env` y completa valores.
+2. Instala y ejecuta:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+3. Verificaciones:
+
+```bash
+npm run lint
+npm run test
+npm run build
+```
+
+### App Flutter (`app/`)
+
+1. Copia `app/env.example.json` a `app/env.json` y completa valores.
+2. Instala dependencias y ejecuta:
+
+```bash
+cd app
+flutter pub get
+flutter run -d windows --dart-define-from-file=env.json
+# o Android:
+flutter run -d android --dart-define-from-file=env.json
+```
+
+3. Verificaciones:
+
+```bash
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze
+flutter test
+```
+
 ## Migraciones
 
 Aplicar en orden sobre una base de datos vacía:
@@ -52,8 +119,7 @@ Aplicar en orden sobre una base de datos vacía:
 
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
-5. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad (14 casos). Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
-
+5. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
 ## Convención de ramas y commits
 
 - `main`: lo que funciona y se entrega. `develop`: integración. Una rama por tarea: `feature/tickets-asignar`, `fix/qr-invalido`.
