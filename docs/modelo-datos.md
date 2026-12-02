@@ -116,3 +116,10 @@ Storage (`fotos-tickets`, bucket privado):
 - **INSERT:** técnico asignado al ticket de la ruta.
 - **SELECT:** quien pueda ver el ticket.
 - **DELETE:** admin.
+
+## Reglas de equipos (0004)
+
+- `codigo` lo genera la BD (`EQ-0001`, `EQ-0002`...) y no se puede cambiar: va impreso en el QR (RF-03).
+- `estado = 'asignado'` exige `asignado_a`; `asignado_a` solo se permite con estado `asignado` o `en_mantenimiento` (RF-04).
+- `asignado_a` debe ser un empleado activo (RF-04).
+- Los usuarios no se borran, solo se desactivan, para conservar el historial (RF-02).

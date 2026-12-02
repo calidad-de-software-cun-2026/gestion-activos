@@ -143,3 +143,10 @@ on conflict (id) do update set
   tipo = excluded.tipo,
   observaciones = excluded.observaciones,
   fecha = excluded.fecha;
+
+-- Ajusta el contador de códigos para que el próximo equipo nuevo sea EQ-0009 (ver 0004).
+select setval(
+  'public.equipos_codigo_seq',
+  greatest(coalesce((select max(substring(codigo from '^EQ-(\d+)$')::int) from public.equipos), 0), 1),
+  exists (select 1 from public.equipos)
+);
