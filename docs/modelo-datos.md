@@ -1,0 +1,109 @@
+# Modelo de datos
+
+## Diagrama entidad-relación
+
+```mermaid
+erDiagram
+    perfiles ||--o{ equipos : "asignado_a"
+    perfiles ||--o{ tickets : "creado_por"
+    perfiles ||--o{ tickets : "tecnico_id"
+    perfiles ||--o{ tickets : "actualizado_por"
+    perfiles ||--o{ ticket_eventos : "autor_id"
+    perfiles ||--o{ mantenimientos : "tecnico_id"
+
+    equipos ||--o{ tickets : "equipo_id"
+    equipos ||--o{ mantenimientos : "equipo_id"
+
+    tickets ||--o{ ticket_eventos : "ticket_id"
+    tickets ||--o{ ticket_fotos : "ticket_id"
+
+    perfiles {
+        uuid id PK
+        text nombre
+        rol_usuario rol
+        boolean activo
+        timestamptz creado_en
+    }
+
+    equipos {
+        uuid id PK
+        text codigo QR
+        text tipo
+        text marca
+        text modelo
+        text serie
+        estado_equipo estado
+        uuid asignado_a FK
+        timestamptz creado_en
+    }
+
+    tickets {
+        uuid id PK
+        uuid equipo_id FK
+        uuid creado_por FK
+        uuid tecnico_id FK
+        uuid actualizado_por FK
+        text descripcion
+        prioridad_ticket prioridad
+        estado_ticket estado
+        timestamptz creado_en
+        timestamptz actualizado_en
+        timestamptz cerrado_en
+    }
+
+    ticket_eventos {
+        uuid id PK
+        uuid ticket_id FK
+        uuid autor_id FK
+        estado_ticket estado_anterior
+        estado_ticket estado_nuevo
+        text nota
+        timestamptz creado_en
+    }
+
+    ticket_fotos {
+        uuid id PK
+        uuid ticket_id FK
+        text ruta
+        timestamptz creado_en
+    }
+
+    mantenimientos {
+        uuid id PK
+        uuid equipo_id FK
+        uuid tecnico_id FK
+        text descripcion
+        timestamptz fecha
+    }
+```
+
+## Estados de ticket y transiciones
+
+| Estado | Descripción | Quién puede pasar a este estado | Transición permitida |
+|---|---|---|---|
+| `abierto` | Ticket creado por empleado. | Empleado (al crear) | Creación: `nuevo -> abierto` |
+| `asignado` | Admin asignó técnico. | Admin | `abierto -> asignado` |
+| `en_proceso` | Técnico atendiendo. | Técnico asignado | `asignado -> en_proceso` (Regla RF-07) |
+| `resuelto` | Técnico resolvió el problema. | Técnico asignado | `en_proceso -> resuelto` (Regla RF-07) |
+| `cerrado` | Admin confirma cierre. | Admin | `resuelto -> cerrado` (Regla RF-08) |
+
+Reglas clave:
+- **RF-07:** El técnico no retrocede ni cierra tickets. Solo puede: `asignado -> en_proceso` y `en_proceso -> resuelto`.
+- **RF-08:** Solo el admin puede cerrar un ticket.
+- `cerrado_en` lo establece la base de datos al pasar a `cerrado`; se limpia si sale de `cerrado`.
+
+## Resumen de políticas RLS
+
+| Tabla | SELECT | INSERT | UPDATE | DELETE |
+|---|---|---|---|---|
+| perfiles | Usuario activo (`mi_rol() is not null`) | Admin | Admin | Admin |
+| equipos | Usuario activo | Admin | Admin | Admin |
+| tickets | `creado_por = auth.uid()` o `tecnico_id = auth.uid()` o admin | Empleado; `creado_por = auth.uid()`, `estado='abierto'`, `tecnico_id is null` | Técnico asignado (`using` y `with check`, `tecnico_id = auth.uid()`) o admin | Admin |
+| ticket_eventos | Si puede ver el ticket (EXISTS sobre tickets, filtrado por RLS) | Nadie (solo trigger) | Nadie | Nadie |
+| ticket_fotos | Si puede ver el ticket | Técnico asignado al ticket y ruta `tickets/<ticket_id>/...` | Nadie | Admin |
+| mantenimientos | Usuario activo | Admin, o técnico con `tecnico_id = auth.uid()` | Admin | Admin |
+
+Storage (`fotos-tickets`, bucket privado):
+- **INSERT:** técnico asignado al ticket de la ruta.
+- **SELECT:** quien pueda ver el ticket.
+- **DELETE:** admin.
