@@ -103,3 +103,15 @@ def test_requiere_rol_permite_admin_y_rechaza_tecnico(cliente, supabase_admin_mo
     )
     assert respuesta_admin.status_code == 200
     assert respuesta_admin.json()["rol"] == "admin"
+
+
+def test_falla_de_base_de_datos_devuelve_503(cliente, supabase_admin_mock):
+    """RF-01: si la BD falla con un token válido, responde 503 y no 'token inválido'."""
+
+    supabase_admin_mock.auth.get_user.return_value.user.id = "u-4"
+    consulta = supabase_admin_mock.table.return_value.select.return_value.eq.return_value
+    consulta.maybe_single.return_value.execute.side_effect = Exception("BD caída")
+
+    respuesta = cliente.get("/yo", headers={"Authorization": "Bearer token-ok"})
+
+    assert respuesta.status_code == 503

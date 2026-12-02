@@ -145,5 +145,29 @@ void main() {
         '/sin-acceso',
       );
     });
+    test('perfil cargándose en pantalla de admin no lo saca de ahí', () {
+      expect(
+        calcularRedireccion(
+          perfil: null,
+          sesionActiva: true,
+          ubicacion: '/admin',
+          esEscritorio: true,
+          cargando: true,
+        ),
+        isNull,
+      );
+    });
+
+    test('sesión con perfil vacío ya cargado va a /login', () {
+      expect(
+        calcularRedireccion(
+          perfil: null,
+          sesionActiva: true,
+          ubicacion: '/admin',
+          esEscritorio: true,
+        ),
+        '/login',
+      );
+    });
   });
 }

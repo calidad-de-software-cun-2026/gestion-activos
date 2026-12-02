@@ -20,8 +20,10 @@ export async function llamarApi<T>(ruta: string, opciones: RequestInit = {}): Pr
     },
   });
 
+  // El backend explica el error en 'detail' (ej: "No autorizado"); se muestra tal cual.
   if (!respuesta.ok) {
-    throw new Error(`Error API ${respuesta.status}`);
+    const cuerpo = (await respuesta.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(cuerpo.detail ?? `Error API ${respuesta.status}`);
   }
 
   return (await respuesta.json()) as T;

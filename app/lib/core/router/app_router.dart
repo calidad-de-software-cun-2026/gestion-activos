@@ -33,6 +33,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         sesionActiva: sesion.sesion != null,
         ubicacion: state.matchedLocation,
         esEscritorio: esPlataformaEscritorio(),
+        cargando: sesion.cargando,
       );
     },
     routes: [

@@ -36,5 +36,6 @@
   --tamano-base: var(--tamano-14);
 
   --sombra-flotante: 0 8px 24px rgba(17, 24, 39, 0.08);
-  --transicion: 180ms ease-out;
+  --transicion-duracion: 180ms;
+  --transicion: var(--transicion-duracion) ease-out;
 }

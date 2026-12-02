@@ -21,7 +21,10 @@ export default function App() {
 
         <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
           <Route element={estado.perfil ? <LayoutAdmin perfil={estado.perfil} /> : <div />}>
-            <Route path="/" element={estado.perfil ? <InicioPagina perfil={estado.perfil} /> : <div />} />
+            <Route
+              path="/"
+              element={estado.perfil ? <InicioPagina perfil={estado.perfil} /> : <div />}
+            />
           </Route>
         </Route>
 

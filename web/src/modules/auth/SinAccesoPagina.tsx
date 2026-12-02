@@ -16,8 +16,7 @@ export function SinAccesoPagina({ estado }: { estado: EstadoSesion }) {
     navigate('/login', { replace: true });
   };
 
-  const mensaje =
-    estado.error ?? 'Esta aplicación es solo para administradores. Usa la app móvil.';
+  const mensaje = estado.error ?? 'Esta aplicación es solo para administradores. Usa la app móvil.';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--fondo-pagina)] px-4">

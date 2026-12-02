@@ -89,8 +89,10 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
             )}
           </div>
 
-          {errorGeneral && (
-            <p className="text-[length:var(--tamano-14)] text-[var(--error)]">{errorGeneral}</p>
+          {(errorGeneral ?? estado.error) && (
+            <p role="alert" className="text-[length:var(--tamano-14)] text-[var(--error)]">
+              {errorGeneral ?? estado.error}
+            </p>
           )}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>

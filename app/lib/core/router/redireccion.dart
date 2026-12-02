@@ -9,6 +9,7 @@ String? calcularRedireccion({
   required bool sesionActiva,
   required String ubicacion,
   required bool esEscritorio,
+  bool cargando = false,
 }) {
   final enLogin = ubicacion == '/login';
   final enSinAcceso = ubicacion == '/sin-acceso';
@@ -19,7 +20,10 @@ String? calcularRedireccion({
     return enLogin ? null : '/login';
   }
 
-  // 2) Sesión con perfil vacío: tratar como desactivado, forzar login.
+  // 2a) Perfil cargándose: quedarse donde está (evita parpadeos al abrir la app).
+  if (perfil == null && cargando) return null;
+
+  // 2b) Sesión con perfil vacío: tratar como desactivado, forzar login.
   if (perfil == null) {
     return enLogin ? null : '/login';
   }

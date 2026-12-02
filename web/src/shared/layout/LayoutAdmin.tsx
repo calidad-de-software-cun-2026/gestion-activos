@@ -2,17 +2,12 @@
 // Capa: shared/layout; usado por rutas protegidas de administrador (RF-01).
 
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Laptop,
-  Users,
-  Ticket,
-  Wrench,
-  LogOut,
-} from 'lucide-react';
+import { LayoutDashboard, Laptop, Users, Ticket, Wrench, LogOut } from 'lucide-react';
 import { cerrarSesion } from '../../modules/auth/auth.api';
 import type { Perfil } from '../../modules/auth/auth.api';
 import { Button } from '../ui/button';
+
+const NOMBRE_ROL = { admin: 'Administrador', tecnico: 'Técnico', empleado: 'Empleado' } as const;
 
 const enlaces = [
   { to: '/', etiqueta: 'Inicio', icono: LayoutDashboard, deshabilitado: false },
@@ -57,7 +52,7 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
                 to={to}
                 end
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-[var(--radio-control)] px-2 py-2 text-[length:var(--tamano-14)] transition-[background-color,color] duration-[var(--transicion)] ${
+                  `flex items-center gap-3 rounded-[var(--radio-control)] px-2 py-2 text-[length:var(--tamano-14)] transition-[background-color,color] duration-[var(--transicion-duracion)] ease-out ${
                     isActive
                       ? 'bg-[var(--hover-fila)] text-[var(--texto)] font-[var(--peso-medio)]'
                       : 'text-[var(--texto-secundario)] hover:bg-[var(--hover-fila)]'
@@ -76,7 +71,7 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
             {perfil.nombre}
           </div>
           <div className="px-2 text-[length:var(--tamano-12)] text-[var(--texto-secundario)]">
-            {perfil.rol}
+            {NOMBRE_ROL[perfil.rol]}
           </div>
           <Button variante="secundario" className="mt-3 w-full justify-start gap-2" onClick={salir}>
             <LogOut size={16} /> Cerrar sesión

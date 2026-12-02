@@ -52,8 +52,24 @@ final sesionControllerProvider =
     NotifierProvider<SesionController, EstadoSesion>(SesionController.new);
 
 /// Controla carga de sesión/perfil y caso de perfil vacío. Usado por router/UI (RF-01).
+///
+/// Solo vuelve a pedir el perfil cuando cambia el usuario. Los eventos del mismo
+/// usuario (renovación del token cada hora) solo actualizan la sesión, para no
+/// sacar al usuario de la pantalla en la que está.
 class SesionController extends Notifier<EstadoSesion> {
+  static const _mensajeDesactivada =
+      'Tu cuenta está desactivada. Contacta al administrador.';
+
   StreamSubscription<AuthState>? _sub;
+
+  /// Usuario cuyo perfil está cargado o cargándose.
+  String? _usuarioCargado;
+
+  /// Cada carga tiene un número; una respuesta vieja no pisa una más nueva.
+  int _version = 0;
+
+  /// Mensaje que debe sobrevivir al evento signedOut que dispara el propio cierre.
+  String? _mensajePendiente;
 
   @override
   EstadoSesion build() {
@@ -66,47 +82,74 @@ class SesionController extends Notifier<EstadoSesion> {
 
   void _iniciar() {
     final repositorio = ref.read(authRepositorioProvider);
-    _cargar(repositorio.sesionActual());
+    // Microtarea: state aún no existe mientras build() no termina.
+    Future.microtask(() => _procesar(repositorio.sesionActual()));
     _sub = repositorio.cambiosSesion().listen((evento) {
-      _cargar(evento.session);
+      _procesar(evento.session);
     });
   }
 
-  Future<void> _cargar(Session? sesion) async {
-    state = EstadoSesion(
-      cargando: true,
-      sesion: sesion,
-      perfil: null,
-      mensaje: null,
-    );
-    ref.read(sesionCambioProvider).value++;
+  void _notificarRouter() => ref.read(sesionCambioProvider).value++;
 
-    if (sesion == null) {
-      state = const EstadoSesion(cargando: false);
-      ref.read(sesionCambioProvider).value++;
+  Future<void> _procesar(Session? sesion) async {
+    final usuarioId = sesion?.user.id;
+
+    // Sin sesión: limpiar, conservando el aviso si el cierre fue por cuenta desactivada.
+    if (usuarioId == null) {
+      _usuarioCargado = null;
+      _version++;
+      state = EstadoSesion(cargando: false, mensaje: _mensajePendiente);
+      _mensajePendiente = null;
+      _notificarRouter();
       return;
     }
 
+    // Mismo usuario: token renovado u otro evento; no recargar el perfil.
+    if (usuarioId == _usuarioCargado) {
+      if (!state.cargando) {
+        state = EstadoSesion(
+          cargando: false,
+          sesion: sesion,
+          perfil: state.perfil,
+          mensaje: state.mensaje,
+        );
+      }
+      return;
+    }
+
+    _usuarioCargado = usuarioId;
+    final version = ++_version;
+    state = EstadoSesion(cargando: true, sesion: sesion);
+    _notificarRouter();
+
+    final repositorio = ref.read(authRepositorioProvider);
     try {
-      final repositorio = ref.read(authRepositorioProvider);
       final perfil = await repositorio.obtenerPerfilActual();
+      if (version != _version) return;
+
       if (perfil == null) {
-        // Regla RF-01: sesión con perfil vacío/inactivo debe cerrar sesión y avisar.
-        await repositorio.cerrarSesion();
+        // Regla RF-01: sesión con perfil vacío/inactivo cierra sesión y avisa, sin bucles.
+        _mensajePendiente = _mensajeDesactivada;
+        _usuarioCargado = null;
         state = const EstadoSesion(
           cargando: false,
-          mensaje: 'Tu cuenta está desactivada. Contacta al administrador.',
+          mensaje: _mensajeDesactivada,
         );
-      } else {
-        state = EstadoSesion(cargando: false, sesion: sesion, perfil: perfil);
+        _notificarRouter();
+        await repositorio.cerrarSesion();
+        return;
       }
+
+      state = EstadoSesion(cargando: false, sesion: sesion, perfil: perfil);
     } catch (_) {
-      state = const EstadoSesion(
-        cargando: false,
-        mensaje: 'No se pudo cargar el perfil.',
-      );
+      if (version != _version) return;
+      // Permite reintentar con un nuevo inicio de sesión.
+      _usuarioCargado = null;
+      _mensajePendiente = 'No se pudo cargar el perfil. Revisa tu conexión.';
+      state = EstadoSesion(cargando: false, mensaje: _mensajePendiente);
+      await repositorio.cerrarSesion();
     }
-    ref.read(sesionCambioProvider).value++;
+    _notificarRouter();
   }
 
   /// Cierra sesión manualmente. Usado por botones de cerrar sesión.

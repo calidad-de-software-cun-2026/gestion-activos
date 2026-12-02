@@ -21,7 +21,8 @@ def usuario_actual(
 
     try:
         respuesta_auth = supabase_admin.auth.get_user(token)
-    except Exception as exc:  # pragma: no cover - detalle cubierto por pruebas con mock
+    except Exception as exc:
+        # Cualquier fallo al validar el token se trata como token inválido.
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token inválido",
@@ -43,9 +44,10 @@ def usuario_actual(
             .execute()
         )
     except Exception as exc:
+        # El token ya es válido: si falla la consulta es un problema de la BD, no del usuario.
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token inválido",
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="No se pudo consultar el perfil",
         ) from exc
 
     perfil = getattr(respuesta_perfil, "data", None)
