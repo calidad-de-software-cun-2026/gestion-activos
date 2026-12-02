@@ -1,0 +1,38 @@
+/* Estilos globales de la web. Capa: estilos base; usa tokens de diseño. */
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+@import './shared/estilos/tokens.css';
+
+@theme inline {
+  --color-primario: var(--primario);
+  --color-primario-hover: var(--primario-hover);
+  --color-fondo-pagina: var(--fondo-pagina);
+  --color-superficie: var(--superficie);
+  --color-borde: var(--borde);
+  --color-hover-fila: var(--hover-fila);
+  --color-texto: var(--texto);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-error: var(--error);
+  --radius-control: var(--radio-control);
+  --radius-tarjeta: var(--radio-tarjeta);
+  --radius-pildora: var(--radio-pildora);
+  --font-sans: var(--fuente);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--tamano-base);
+  font-weight: var(--peso-regular);
+  color: var(--texto);
+  background: var(--fondo-pagina);
+}
+
+button,
+input {
+  font: inherit;
+}
