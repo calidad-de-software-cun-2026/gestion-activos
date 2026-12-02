@@ -1,0 +1,41 @@
+/* Tokens de diseño web. Fuente única: docs/diseno/tokens.md. Capa: estilos compartidos. */
+:root {
+  --primario: #2563eb;
+  --primario-hover: #1d4ed8;
+  --fondo-pagina: #f9fafb;
+  --superficie: #ffffff;
+  --borde: #e5e7eb;
+  --hover-fila: #f3f4f6;
+  --texto: #111827;
+  --texto-secundario: #6b7280;
+  --error: #dc2626;
+
+  --radio-control: 8px;
+  --radio-tarjeta: 12px;
+  --radio-pildora: 9999px;
+
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+
+  --fuente: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
+  --peso-regular: 400;
+  --peso-medio: 500;
+  --peso-semibold: 600;
+
+  --tamano-12: 12px;
+  --tamano-14: 14px;
+  --tamano-16: 16px;
+  --tamano-20: 20px;
+  --tamano-24: 24px;
+  --tamano-30: 30px;
+  --tamano-base: var(--tamano-14);
+
+  --sombra-flotante: 0 8px 24px rgba(17, 24, 39, 0.08);
+  --transicion-duracion: 180ms;
+  --transicion: var(--transicion-duracion) ease-out;
+}
