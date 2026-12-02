@@ -81,14 +81,18 @@ using (public.mi_rol() = 'admin');
 -- =====================
 
 -- Tickets: el creador, el técnico asignado o un admin pueden ver el ticket.
+-- mi_rol() is not null: un usuario desactivado deja de ver incluso sus propios tickets.
 create policy tickets_select_propietario_tecnico_o_admin
 on public.tickets
 for select
 to authenticated
 using (
-  creado_por = auth.uid()
-  or tecnico_id = auth.uid()
-  or public.mi_rol() = 'admin'
+  public.mi_rol() is not null
+  and (
+    creado_por = auth.uid()
+    or tecnico_id = auth.uid()
+    or public.mi_rol() = 'admin'
+  )
 );
 
 -- Tickets: un empleado puede crear tickets propios, en estado abierto y sin técnico asignado.

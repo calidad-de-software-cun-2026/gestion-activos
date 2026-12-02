@@ -20,6 +20,7 @@ for insert
 to authenticated
 with check (
   bucket_id = 'fotos-tickets'
+  and (storage.foldername(name))[1] = 'tickets'
   and exists (
     select 1
     from public.tickets t

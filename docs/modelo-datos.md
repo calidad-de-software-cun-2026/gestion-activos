@@ -31,7 +31,8 @@ erDiagram
         text tipo
         text marca
         text modelo
-        text serie
+        text serial UK
+        text ubicacion
         estado_equipo estado
         uuid asignado_a FK
         timestamptz creado_en
@@ -46,6 +47,9 @@ erDiagram
         text descripcion
         prioridad_ticket prioridad
         estado_ticket estado
+        text diagnostico
+        text solucion
+        date fecha_atencion
         timestamptz creado_en
         timestamptz actualizado_en
         timestamptz cerrado_en
@@ -72,8 +76,10 @@ erDiagram
         uuid id PK
         uuid equipo_id FK
         uuid tecnico_id FK
-        text descripcion
-        timestamptz fecha
+        tipo_mantenimiento tipo
+        date fecha
+        text observaciones
+        timestamptz creado_en
     }
 ```
 
@@ -90,7 +96,10 @@ erDiagram
 Reglas clave:
 - **RF-07:** El técnico no retrocede ni cierra tickets. Solo puede: `asignado -> en_proceso` y `en_proceso -> resuelto`.
 - **RF-08:** Solo el admin puede cerrar un ticket.
-- `cerrado_en` lo establece la base de datos al pasar a `cerrado`; se limpia si sale de `cerrado`.
+- `cerrado_en` lo establece la base de datos al pasar a `cerrado`; se limpia si sale de `cerrado`. El cliente no puede escribirlo.
+- `actualizado_por` siempre es quien hace la petición (`auth.uid()`); el backend con llave secreta lo envía explícito.
+- El técnico solo puede modificar `estado`, `diagnostico`, `solucion` y `fecha_atencion` de sus tickets.
+- Al crear un ticket desde un cliente, la BD fija `creado_en`, `actualizado_en` y `actualizado_por`.
 
 ## Resumen de políticas RLS
 
@@ -98,7 +107,7 @@ Reglas clave:
 |---|---|---|---|---|
 | perfiles | Usuario activo (`mi_rol() is not null`) | Admin | Admin | Admin |
 | equipos | Usuario activo | Admin | Admin | Admin |
-| tickets | `creado_por = auth.uid()` o `tecnico_id = auth.uid()` o admin | Empleado; `creado_por = auth.uid()`, `estado='abierto'`, `tecnico_id is null` | Técnico asignado (`using` y `with check`, `tecnico_id = auth.uid()`) o admin | Admin |
+| tickets | Usuario activo y (`creado_por = auth.uid()` o `tecnico_id = auth.uid()` o admin) | Empleado; `creado_por = auth.uid()`, `estado='abierto'`, `tecnico_id is null` | Técnico asignado (`using` y `with check`, `tecnico_id = auth.uid()`) o admin | Admin |
 | ticket_eventos | Si puede ver el ticket (EXISTS sobre tickets, filtrado por RLS) | Nadie (solo trigger) | Nadie | Nadie |
 | ticket_fotos | Si puede ver el ticket | Técnico asignado al ticket y ruta `tickets/<ticket_id>/...` | Nadie | Admin |
 | mantenimientos | Usuario activo | Admin, o técnico con `tecnico_id = auth.uid()` | Admin | Admin |

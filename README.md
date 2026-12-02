@@ -4,10 +4,15 @@ Sistema para registrar activos, asignarlos, gestionar tickets de soporte con fot
 
 ## Stack
 
-- **Base de datos y autenticación:** Supabase (Postgres, Auth, Storage, RLS)
-- **Backend:** API (carpeta `backend/`)
-- **Web:** Frontend web (carpeta `web/`)
-- **App móvil:** Flutter (carpeta `app/`)
+| Capa | Tecnología | Carpeta |
+|---|---|---|
+| Base de datos, auth y archivos | Supabase (PostgreSQL, Auth, Storage, RLS) | `supabase/` |
+| Backend | Python 3.12 + FastAPI | `backend/` |
+| Web (administrador) | React 18 + Vite + TypeScript | `web/` |
+| Móvil (empleado y técnico) | Flutter 3 (Android) | `app/` |
+| Escritorio (administrador) | Flutter 3 (Windows), misma app | `app/` |
+
+La guía de estilo visual está en `docs/diseno/guia-estilo-visual.xlsx`.
 
 ## Estructura
 
@@ -47,8 +52,12 @@ Aplicar en orden sobre una base de datos vacía:
 
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
+5. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad (14 casos). Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+
 ## Convención de ramas y commits
 
-- Ramas principales: `main` y `develop`.
+- `main`: lo que funciona y se entrega. `develop`: integración. Una rama por tarea: `feature/tickets-asignar`, `fix/qr-invalido`.
+- Nunca se sube directo a `main` ni a `develop`: todo entra por Pull Request con al menos 1 revisión.
+- Las llaves van en `.env` (ignorado por Git); en el repo solo va `.env.example`.
 - Commits en español con prefijo: `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`.
 - Ejemplos: `chore: estructura del monorepo`, `feat(bd): esquema inicial y RLS`, `docs: requisitos y modelo de datos`.
