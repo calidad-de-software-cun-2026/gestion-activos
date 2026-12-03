@@ -8,6 +8,7 @@ from app.core.config import obtener_configuracion
 from app.core.errores import ErrorDeNegocio, manejar_error_de_negocio
 from app.modules.auth.router import router as auth_router
 from app.modules.equipos.router import router as equipos_router
+from app.modules.tickets.router import router as tickets_router
 from app.modules.usuarios.router import router as usuarios_router
 
 
@@ -34,6 +35,7 @@ def crear_app() -> FastAPI:
 
     app.include_router(auth_router)
     app.include_router(usuarios_router)
+    app.include_router(tickets_router)
     app.include_router(equipos_router)
     return app
 

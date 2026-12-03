@@ -1,0 +1,79 @@
+# Servicio de tickets. Capa: módulo tickets (RF-06).
+from app.core.errores import ErrorDeNegocio
+
+
+def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: str):
+    """Asigna/reasigna un ticket a un técnico activo (RF-06)."""
+    res_ticket = (
+        supabase_admin.table("tickets")
+        .select("id, estado, tecnico_id")
+        .eq("id", ticket_id)
+        .execute()
+    )
+    if not res_ticket.data:
+        raise ErrorDeNegocio("El ticket no existe", 404)
+    ticket = res_ticket.data[0]
+
+    if ticket["estado"] in ["resuelto", "cerrado"]:
+        raise ErrorDeNegocio("No se puede asignar un ticket resuelto o cerrado", 409)
+
+    if ticket["tecnico_id"] == tecnico_id:
+        raise ErrorDeNegocio("El ticket ya está asignado a ese técnico", 409)
+
+    res_tec = (
+        supabase_admin.table("perfiles")
+        .select("id, rol, activo")
+        .eq("id", tecnico_id)
+        .maybe_single()
+        .execute()
+    )
+    tec = res_tec.data
+    if not tec or tec["rol"] != "tecnico" or not tec["activo"]:
+        raise ErrorDeNegocio("El usuario no es un técnico activo", 409)
+
+    res_up = (
+        supabase_admin.table("tickets")
+        .update({"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id})
+        .eq("id", ticket_id)
+        .select()
+        .execute()
+    )
+
+    if not res_up.data:
+        raise ErrorDeNegocio("No se pudo asignar el ticket", 409)
+    return res_up.data[0]
+
+
+def listar_carga_tecnicos(supabase_admin):
+    """Lista técnicos activos con su carga de tickets activos (asignado o en_proceso)."""
+    res_tec = (
+        supabase_admin.table("perfiles")
+        .select("id, nombre")
+        .eq("rol", "tecnico")
+        .eq("activo", True)
+        .order("nombre")
+        .execute()
+    )
+    tecnicos = res_tec.data or []
+
+    res_t = (
+        supabase_admin.table("tickets")
+        .select("tecnico_id")
+        .in_("estado", ["asignado", "en_proceso"])
+        .execute()
+    )
+    tickets = res_t.data or []
+
+    carga = {}
+    for t in tickets:
+        tid = t.get("tecnico_id")
+        if tid:
+            carga[tid] = carga.get(tid, 0) + 1
+
+    resultado = []
+    for tec in tecnicos:
+        tid = tec["id"]
+        resultado.append({"id": tid, "nombre": tec["nombre"], "activos": carga.get(tid, 0)})
+
+    resultado.sort(key=lambda x: x["activos"])
+    return resultado
