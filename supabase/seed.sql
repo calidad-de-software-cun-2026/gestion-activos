@@ -107,16 +107,8 @@ values
     now() - interval '1 day',
     null
   )
-on conflict (id) do update set
-  equipo_id = excluded.equipo_id,
-  creado_por = excluded.creado_por,
-  tecnico_id = excluded.tecnico_id,
-  actualizado_por = excluded.actualizado_por,
-  descripcion = excluded.descripcion,
-  prioridad = excluded.prioridad,
-  estado = excluded.estado,
-  diagnostico = excluded.diagnostico,
-  solucion = excluded.solucion;
+-- do nothing: las reglas de 0005 no dejan reescribir tickets (un cerrado es definitivo).
+on conflict (id) do nothing;
 
 -- Mantenimientos de prueba
 insert into public.mantenimientos (id, equipo_id, tecnico_id, tipo, observaciones, fecha)

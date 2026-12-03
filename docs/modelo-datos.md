@@ -123,3 +123,22 @@ Storage (`fotos-tickets`, bucket privado):
 - `estado = 'asignado'` exige `asignado_a`; `asignado_a` solo se permite con estado `asignado` o `en_mantenimiento` (RF-04).
 - `asignado_a` debe ser un empleado activo (RF-04).
 - Los usuarios no se borran, solo se desactivan, para conservar el historial (RF-02).
+
+## Reglas de tickets (0005)
+
+| Quién | Transición | Para qué |
+|---|---|---|
+| Admin / backend | abierto → asignado (con técnico) | Asignar (RF-06) |
+| Admin / backend | asignado o en_proceso → asignado (otro técnico) | Reasignar (RF-06) |
+| Técnico | asignado → en_proceso → resuelto | Atender (RF-07) |
+| Admin / backend | resuelto → en_proceso | Devolver al técnico si la solución no sirve |
+| Admin / backend | resuelto → cerrado | Cerrar (RF-08) |
+| Admin / backend | abierto → cerrado | Descartar un reporte inválido o duplicado (RF-08) |
+
+- `cerrado` es definitivo: nadie modifica un ticket cerrado.
+- El técnico asignado debe ser un técnico activo, y no se puede quitar el técnico de un ticket.
+- Para pasar a `resuelto` hacen falta `diagnostico` y `solucion`.
+- No se reportan fallas de equipos `dado_de_baja`.
+- Fotos: solo el técnico asignado, mientras el ticket está `asignado` o `en_proceso`, máximo 5 por ticket (jpg/png de hasta 5 MB).
+- Cada asignación, reasignación y cambio de estado queda en `ticket_eventos` con su autor (RNF-AUD-01).
+- La tabla `tickets` está en la publicación de Realtime; Realtime respeta RLS.
