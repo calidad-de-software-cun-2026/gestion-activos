@@ -13,6 +13,18 @@
   --color-texto: var(--texto);
   --color-texto-secundario: var(--texto-secundario);
   --color-error: var(--error);
+  --color-equipo-disponible-fondo: var(--equipo-disponible-fondo);
+  --color-equipo-disponible-texto: var(--equipo-disponible-texto);
+  --color-equipo-disponible-punto: var(--equipo-disponible-punto);
+  --color-equipo-asignado-fondo: var(--equipo-asignado-fondo);
+  --color-equipo-asignado-texto: var(--equipo-asignado-texto);
+  --color-equipo-asignado-punto: var(--equipo-asignado-punto);
+  --color-equipo-en-mantenimiento-fondo: var(--equipo-en-mantenimiento-fondo);
+  --color-equipo-en-mantenimiento-texto: var(--equipo-en-mantenimiento-texto);
+  --color-equipo-en-mantenimiento-punto: var(--equipo-en-mantenimiento-punto);
+  --color-equipo-dado-de-baja-fondo: var(--equipo-dado-de-baja-fondo);
+  --color-equipo-dado-de-baja-texto: var(--equipo-dado-de-baja-texto);
+  --color-equipo-dado-de-baja-punto: var(--equipo-dado-de-baja-punto);
   --radius-control: var(--radio-control);
   --radius-tarjeta: var(--radio-tarjeta);
   --radius-pildora: var(--radio-pildora);
@@ -33,6 +45,20 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+  .solo-imprimir {
+    display: block !important;
+  }
 }

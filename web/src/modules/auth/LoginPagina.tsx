@@ -49,18 +49,13 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--fondo-pagina)] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-fondo-pagina px-4">
       <Card className="w-full max-w-[400px] p-8">
         <div className="mb-6">
-          <h1
-            className="text-[length:var(--tamano-20)] font-[var(--peso-semibold)] text-[var(--texto)]"
-            style={{ letterSpacing: '-0.01em' }}
-          >
+          <h1 className="text-[20px] font-semibold text-texto" style={{ letterSpacing: '-0.01em' }}>
             Gestión de Activos
           </h1>
-          <p className="mt-1 text-[length:var(--tamano-14)] text-[var(--texto-secundario)]">
-            Panel del administrador
-          </p>
+          <p className="mt-1 text-[14px] text-texto-secundario">Panel del administrador</p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -68,9 +63,7 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
             <Label htmlFor="correo">Correo</Label>
             <Input id="correo" type="email" autoComplete="email" {...register('correo')} />
             {errors.correo && (
-              <p className="mt-1 text-[length:var(--tamano-12)] text-[var(--error)]">
-                {errors.correo.message}
-              </p>
+              <p className="mt-1 text-[12px] text-error">{errors.correo.message}</p>
             )}
           </div>
 
@@ -83,14 +76,12 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
               {...register('contrasena')}
             />
             {errors.contrasena && (
-              <p className="mt-1 text-[length:var(--tamano-12)] text-[var(--error)]">
-                {errors.contrasena.message}
-              </p>
+              <p className="mt-1 text-[12px] text-error">{errors.contrasena.message}</p>
             )}
           </div>
 
           {(errorGeneral ?? estado.error) && (
-            <p role="alert" className="text-[length:var(--tamano-14)] text-[var(--error)]">
+            <p role="alert" className="text-[14px] text-error">
               {errorGeneral ?? estado.error}
             </p>
           )}

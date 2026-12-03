@@ -1,14 +1,9 @@
-// Etiqueta de formulario reutilizable.
-// Capa: shared/ui; usada por campos de formulario.
-
+// Etiqueta de campo. Capa: shared/ui.
 import type { LabelHTMLAttributes } from 'react';
 
-/** Renderiza label con estilo del sistema. Usada por inputs de formularios. */
+/** Label estándar de formularios. */
 export function Label({ className = '', ...props }: LabelHTMLAttributes<HTMLLabelElement>) {
   return (
-    <label
-      className={`mb-1 block text-[length:var(--tamano-14)] font-[var(--peso-medio)] text-[var(--texto)] ${className}`}
-      {...props}
-    />
+    <label className={`mb-1 block text-[14px] font-medium text-texto ${className}`} {...props} />
   );
 }

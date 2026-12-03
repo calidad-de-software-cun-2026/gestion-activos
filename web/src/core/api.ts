@@ -1,30 +1,45 @@
-// Cliente HTTP para el backend.
-// Capa: core/infraestructura; usado por módulos que consumen API.
-
+// Cliente HTTP para el backend. Capa: core/infraestructura.
 import { supabase } from './supabase';
 
 const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
 
-/** Realiza una petición autenticada al backend. Usada por módulos de datos. */
-export async function llamarApi<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+async function obtenerToken() {
   const {
     data: { session },
   } = await supabase.auth.getSession();
+  return session?.access_token;
+}
 
-  const respuesta = await fetch(`${apiUrl}${ruta}`, {
-    ...opciones,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {}),
-      ...(opciones.headers ?? {}),
-    },
-  });
-
-  // El backend explica el error en 'detail' (ej: "No autorizado"); se muestra tal cual.
+async function manejarRespuesta<T>(respuesta: Response): Promise<T> {
   if (!respuesta.ok) {
     const cuerpo = (await respuesta.json().catch(() => ({}))) as { detail?: string };
     throw new Error(cuerpo.detail ?? `Error API ${respuesta.status}`);
   }
+  if (respuesta.status === 204) return undefined as T;
+  const tipo = respuesta.headers.get('content-type') ?? '';
+  if (tipo.includes('application/json')) return (await respuesta.json()) as T;
+  return (await respuesta.blob()) as T;
+}
 
-  return (await respuesta.json()) as T;
+/** Petición autenticada JSON al backend. Usada por módulos de datos. */
+export async function llamarApi<T>(ruta: string, opciones: RequestInit = {}): Promise<T> {
+  const token = await obtenerToken();
+  const respuesta = await fetch(`${apiUrl}${ruta}`, {
+    ...opciones,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(opciones.headers ?? {}),
+    },
+  });
+  return manejarRespuesta<T>(respuesta);
+}
+
+/** Descarga autenticada como Blob. Usada por QR de equipos. */
+export async function descargarApi(ruta: string): Promise<Blob> {
+  const token = await obtenerToken();
+  const respuesta = await fetch(`${apiUrl}${ruta}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  return manejarRespuesta<Blob>(respuesta);
 }

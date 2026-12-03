@@ -19,14 +19,10 @@ export function SinAccesoPagina({ estado }: { estado: EstadoSesion }) {
   const mensaje = estado.error ?? 'Esta aplicación es solo para administradores. Usa la app móvil.';
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[var(--fondo-pagina)] px-4">
+    <div className="flex min-h-screen items-center justify-center bg-fondo-pagina px-4">
       <Card className="w-full max-w-[400px] p-8">
-        <h1 className="text-[length:var(--tamano-20)] font-[var(--peso-semibold)] text-[var(--texto)]">
-          Sin acceso
-        </h1>
-        <p className="mt-2 text-[length:var(--tamano-14)] text-[var(--texto-secundario)]">
-          {mensaje}
-        </p>
+        <h1 className="text-[20px] font-semibold text-texto">Sin acceso</h1>
+        <p className="mt-2 text-[14px] text-texto-secundario">{mensaje}</p>
         <Button className="mt-6 w-full" variante="secundario" onClick={salir}>
           Cerrar sesión
         </Button>

@@ -1,35 +1,59 @@
-// Composición principal de rutas web.
-// Capa: app/routing; conecta sesión, guardas y páginas (RF-01).
-
+// Composición principal de rutas web. Capa: app/routing (RF-01/RF-02/RF-03).
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RutaProtegida } from './core/RutaProtegida';
-import { LoginPagina } from './modules/auth/LoginPagina';
-import { SinAccesoPagina } from './modules/auth/SinAccesoPagina';
+import { ProveedorToast } from './shared/ui/toast';
 import { useSesion } from './modules/auth/useSesion';
-import { InicioPagina } from './modules/inicio/InicioPagina';
 import { LayoutAdmin } from './shared/layout/LayoutAdmin';
+
+const LoginPagina = lazy(() =>
+  import('./modules/auth/LoginPagina').then((m) => ({ default: m.LoginPagina })),
+);
+const SinAccesoPagina = lazy(() =>
+  import('./modules/auth/SinAccesoPagina').then((m) => ({ default: m.SinAccesoPagina })),
+);
+const InicioPagina = lazy(() =>
+  import('./modules/inicio/InicioPagina').then((m) => ({ default: m.InicioPagina })),
+);
+const UsuariosPagina = lazy(() =>
+  import('./modules/usuarios/UsuariosPagina').then((m) => ({ default: m.UsuariosPagina })),
+);
+const EquiposPagina = lazy(() =>
+  import('./modules/equipos/EquiposPagina').then((m) => ({ default: m.EquiposPagina })),
+);
+const EquipoDetallePagina = lazy(() =>
+  import('./modules/equipos/EquipoDetallePagina').then((m) => ({ default: m.EquipoDetallePagina })),
+);
+
+function Cargando() {
+  return <div className="p-8 text-[14px] text-texto-secundario">Cargando...</div>;
+}
 
 /** Define el árbol de rutas de la aplicación web. Usada por main.tsx. */
 export default function App() {
   const estado = useSesion();
-
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/login" element={<LoginPagina estado={estado} />} />
-        <Route path="/sin-acceso" element={<SinAccesoPagina estado={estado} />} />
-
-        <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
-          <Route element={estado.perfil ? <LayoutAdmin perfil={estado.perfil} /> : <div />}>
-            <Route
-              path="/"
-              element={estado.perfil ? <InicioPagina perfil={estado.perfil} /> : <div />}
-            />
-          </Route>
-        </Route>
-
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </BrowserRouter>
+    <ProveedorToast>
+      <BrowserRouter>
+        <Suspense fallback={<Cargando />}>
+          <Routes>
+            <Route path="/login" element={<LoginPagina estado={estado} />} />
+            <Route path="/sin-acceso" element={<SinAccesoPagina estado={estado} />} />
+            <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
+              <Route element={estado.perfil ? <LayoutAdmin perfil={estado.perfil} /> : <div />}>
+                <Route
+                  path="/"
+                  element={estado.perfil ? <InicioPagina perfil={estado.perfil} /> : <div />}
+                />
+                <Route path="/usuarios" element={<UsuariosPagina />} />
+                <Route path="/equipos" element={<EquiposPagina />} />
+                <Route path="/equipos/:id" element={<EquipoDetallePagina />} />
+              </Route>
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </ProveedorToast>
   );
 }
