@@ -13,7 +13,7 @@ export function RutaProtegida({
   rolesPermitidos?: Array<'admin' | 'tecnico' | 'empleado'>;
 }) {
   if (estado.cargando) {
-    return <div className="p-8 text-[var(--texto-secundario)]">Cargando...</div>;
+    return <div className="p-8 text-texto-secundario">Cargando...</div>;
   }
 
   if (!estado.sesion) {

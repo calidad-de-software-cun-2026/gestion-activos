@@ -1,11 +1,14 @@
 # Punto de entrada de la API FastAPI.
-# Capa: aplicación; registra CORS, salud y routers.
+# Capa: aplicación; registra CORS, salud, manejadores y routers.
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import obtener_configuracion
+from app.core.errores import ErrorDeNegocio, manejar_error_de_negocio
 from app.modules.auth.router import router as auth_router
+from app.modules.equipos.router import router as equipos_router
+from app.modules.usuarios.router import router as usuarios_router
 
 
 def crear_app() -> FastAPI:
@@ -21,6 +24,7 @@ def crear_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.add_exception_handler(ErrorDeNegocio, manejar_error_de_negocio)
 
     @app.get("/salud")
     def salud():
@@ -29,6 +33,8 @@ def crear_app() -> FastAPI:
         return {"estado": "ok"}
 
     app.include_router(auth_router)
+    app.include_router(usuarios_router)
+    app.include_router(equipos_router)
     return app
 
 

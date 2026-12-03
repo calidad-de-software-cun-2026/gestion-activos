@@ -38,4 +38,17 @@
   --sombra-flotante: 0 8px 24px rgba(17, 24, 39, 0.08);
   --transicion-duracion: 180ms;
   --transicion: var(--transicion-duracion) ease-out;
+
+  --equipo-disponible-fondo: #f0fdf4;
+  --equipo-disponible-texto: #15803d;
+  --equipo-disponible-punto: #16a34a;
+  --equipo-asignado-fondo: #eff6ff;
+  --equipo-asignado-texto: #1d4ed8;
+  --equipo-asignado-punto: #2563eb;
+  --equipo-en-mantenimiento-fondo: #fffbeb;
+  --equipo-en-mantenimiento-texto: #b45309;
+  --equipo-en-mantenimiento-punto: #f59e0b;
+  --equipo-dado-de-baja-fondo: #f3f4f6;
+  --equipo-dado-de-baja-texto: #374151;
+  --equipo-dado-de-baja-punto: #6b7280;
 }

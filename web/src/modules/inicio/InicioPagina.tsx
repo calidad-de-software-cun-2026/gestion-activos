@@ -7,10 +7,8 @@ import type { Perfil } from '../auth/auth.api';
 export function InicioPagina({ perfil }: { perfil: Perfil }) {
   return (
     <section>
-      <h1 className="text-[length:var(--tamano-24)] font-[var(--peso-semibold)] text-[var(--texto)]">
-        Hola, {perfil.nombre}
-      </h1>
-      <p className="mt-2 text-[length:var(--tamano-14)] text-[var(--texto-secundario)]">
+      <h1 className="text-[24px] font-semibold text-texto">Hola, {perfil.nombre}</h1>
+      <p className="mt-2 text-[14px] text-texto-secundario">
         Este es el panel de administración. Los módulos operativos se habilitarán en fases
         siguientes.
       </p>
