@@ -1,70 +1,194 @@
-// Pantalla inicial de administrador (Windows).
-// Capa: features/admin/presentation; marcador de fase 4 (RF-01).
-
+// Layout admin escritorio con NavigationRail. Capa: features/admin/presentation (RF-01).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
 import '../../auth/presentation/sesion_provider.dart';
 
-/// Inicio para rol admin en escritorio. Usada por router /admin.
-class InicioAdminPantalla extends ConsumerWidget {
-  /// Crea la pantalla inicial admin. Usada por router.
-  const InicioAdminPantalla({super.key});
+/// Shell de escritorio para admin. Usado por rutas /admin/*.
+class LayoutAdminEscritorio extends ConsumerWidget {
+  final Widget child;
+  final int indice;
+  final ValueChanged<int> alSeleccionar;
+  const LayoutAdminEscritorio({
+    super.key,
+    required this.child,
+    required this.indice,
+    required this.alSeleccionar,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
     return Scaffold(
-      body: Center(
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(espacio32),
+      body: Row(
+        children: [
+          Container(
+            width: 240,
+            decoration: const BoxDecoration(
+              color: colorSuperficie,
+              border: Border(right: BorderSide(color: colorBorde)),
+            ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Hola, ${perfil?.nombre ?? ''}',
-                  style: const TextStyle(
-                    fontSize: tamano24,
-                    fontWeight: FontWeight.w600,
+                const Padding(
+                  padding: EdgeInsets.all(espacio24),
+                  child: Text(
+                    'Gestión de Activos',
+                    style: TextStyle(
+                      fontSize: tamano16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                const SizedBox(height: espacio8),
-                _EtiquetaRol(texto: 'Administrador'),
-                const SizedBox(height: espacio24),
-                OutlinedButton(
-                  onPressed: () => ref
-                      .read(sesionControllerProvider.notifier)
-                      .cerrarSesion(),
-                  child: const Text('Cerrar sesión'),
+                _NavItem(
+                  icono: Icons.dashboard_outlined,
+                  etiqueta: 'Inicio',
+                  activo: indice == 0,
+                  onTap: () => alSeleccionar(0),
+                ),
+                _NavItem(
+                  icono: Icons.computer_outlined,
+                  etiqueta: 'Equipos',
+                  activo: indice == 1,
+                  onTap: () => alSeleccionar(1),
+                ),
+                _NavItem(
+                  icono: Icons.people_outline,
+                  etiqueta: 'Usuarios',
+                  activo: indice == 2,
+                  onTap: () => alSeleccionar(2),
+                ),
+                const Spacer(),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.all(espacio16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        perfil?.nombre ?? '',
+                        style: const TextStyle(
+                          fontSize: tamano14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const Text(
+                        'Administrador',
+                        style: TextStyle(
+                          fontSize: tamano12,
+                          color: colorTextoSecundario,
+                        ),
+                      ),
+                      const SizedBox(height: espacio12),
+                      OutlinedButton.icon(
+                        onPressed: () => ref
+                            .read(sesionControllerProvider.notifier)
+                            .cerrarSesion(),
+                        icon: const Icon(Icons.logout, size: 16),
+                        label: const Text('Cerrar sesión'),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+          Expanded(child: child),
+        ],
       ),
     );
   }
 }
 
-class _EtiquetaRol extends StatelessWidget {
-  final String texto;
-  const _EtiquetaRol({required this.texto});
-
+class _NavItem extends StatelessWidget {
+  final IconData icono;
+  final String etiqueta;
+  final bool activo;
+  final VoidCallback onTap;
+  const _NavItem({
+    required this.icono,
+    required this.etiqueta,
+    required this.activo,
+    required this.onTap,
+  });
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: espacio12,
-        vertical: espacio4,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: espacio12, vertical: 2),
+    child: Material(
+      color: activo ? colorHoverFila : Colors.transparent,
+      borderRadius: BorderRadius.circular(radioControl),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(radioControl),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: espacio12,
+            vertical: 10,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icono,
+                size: 18,
+                color: activo ? colorTexto : colorTextoSecundario,
+              ),
+              const SizedBox(width: espacio12),
+              Text(
+                etiqueta,
+                style: TextStyle(
+                  fontSize: tamano14,
+                  color: activo ? colorTexto : colorTextoSecundario,
+                  fontWeight: activo ? FontWeight.w500 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-      decoration: BoxDecoration(
-        color: colorPrimario.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(radioPildora),
-      ),
-      child: Text(
-        texto,
-        style: const TextStyle(color: colorPrimario, fontSize: tamano12),
+    ),
+  );
+}
+
+/// Inicio admin. Usado en /admin.
+class InicioAdminPantalla extends ConsumerWidget {
+  const InicioAdminPantalla({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = ref.watch(sesionControllerProvider).perfil;
+    return Padding(
+      padding: const EdgeInsets.all(espacio24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Hola, ${perfil?.nombre ?? ''}',
+            style: const TextStyle(
+              fontSize: tamano24,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: espacio8),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: espacio12,
+              vertical: espacio4,
+            ),
+            decoration: BoxDecoration(
+              color: colorPrimario.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(radioPildora),
+            ),
+            child: const Text(
+              'Administrador',
+              style: TextStyle(color: colorPrimario, fontSize: tamano12),
+            ),
+          ),
+          const SizedBox(height: espacio24),
+          const Text(
+            'Usa el menú lateral para gestionar equipos y usuarios.',
+            style: TextStyle(color: colorTextoSecundario),
+          ),
+        ],
       ),
     );
   }

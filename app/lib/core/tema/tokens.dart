@@ -70,3 +70,17 @@ const List<BoxShadow> sombraFlotante = [
 
 /// Duración de transición. Usada en animaciones cortas.
 const Duration transicion = Duration(milliseconds: 180);
+
+// Tintes estado equipo (RF-03). Fuente: docs/diseno/tokens.md.
+const Color equipoDisponibleFondo = Color(0xFFF0FDF4);
+const Color equipoDisponibleTexto = Color(0xFF15803D);
+const Color equipoDisponiblePunto = Color(0xFF16A34A);
+const Color equipoAsignadoFondo = Color(0xFFEFF6FF);
+const Color equipoAsignadoTexto = Color(0xFF1D4ED8);
+const Color equipoAsignadoPunto = Color(0xFF2563EB);
+const Color equipoMantenimientoFondo = Color(0xFFFFFBEB);
+const Color equipoMantenimientoTexto = Color(0xFFB45309);
+const Color equipoMantenimientoPunto = Color(0xFFF59E0B);
+const Color equipoBajaFondo = Color(0xFFF3F4F6);
+const Color equipoBajaTexto = Color(0xFF374151);
+const Color equipoBajaPunto = Color(0xFF6B7280);
