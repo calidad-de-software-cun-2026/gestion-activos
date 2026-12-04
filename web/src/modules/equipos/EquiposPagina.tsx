@@ -121,7 +121,10 @@ export function EquiposPagina() {
       clave: 'codigo',
       encabezado: 'Código',
       renderizar: (e) => (
-        <Link className="font-medium tabular-nums hover:text-primario" to={`/equipos/${e.id}`}>
+        <Link
+          className="whitespace-nowrap font-medium tabular-nums hover:text-primario"
+          to={`/equipos/${e.id}`}
+        >
           {e.codigo}
         </Link>
       ),
