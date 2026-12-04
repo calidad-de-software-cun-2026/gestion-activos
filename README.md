@@ -35,7 +35,8 @@ gestion-activos/
 │   │   ├── 0003_storage.sql
 │   │   ├── 0004_equipos_reglas.sql
 │   │   ├── 0005_tickets_reglas.sql
-│   │   └── 0006_fotos_conteo.sql
+│   │   ├── 0006_fotos_conteo.sql
+│   │   └── 0007_permisos_roles.sql
 │   ├── tests/
 │   │   └── rls_pruebas.sql
 │   └── seed.sql
@@ -121,11 +122,12 @@ Aplicar en orden sobre una base de datos vacía:
 4. `supabase/migrations/0004_equipos_reglas.sql` — código automático EQ-0001… y reglas de asignación de equipos.
 5. `supabase/migrations/0005_tickets_reglas.sql` — flujo de tickets para todos los roles, límite de fotos y Realtime.
 6. `supabase/migrations/0006_fotos_conteo.sql` — corrige la recursión de RLS al contar las fotos de un ticket.
-7. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
+7. `supabase/migrations/0007_permisos_roles.sql` — permisos explícitos de tabla para el backend (service_role); los proyectos nuevos de Supabase no los dan solos.
+8. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
 
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
-8. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+9. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
 ## Convención de ramas y commits
 
 - `main`: lo que funciona y se entrega. `develop`: integración. Una rama por tarea: `feature/tickets-asignar`, `fix/qr-invalido`.
