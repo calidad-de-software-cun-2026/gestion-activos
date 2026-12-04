@@ -18,6 +18,12 @@ const InicioPagina = lazy(() =>
 const UsuariosPagina = lazy(() =>
   import('./modules/usuarios/UsuariosPagina').then((m) => ({ default: m.UsuariosPagina })),
 );
+const TicketsPagina = lazy(() =>
+  import('./modules/tickets/TicketsPagina').then((m) => ({ default: m.TicketsPagina })),
+);
+const TicketDetallePagina = lazy(() =>
+  import('./modules/tickets/TicketDetallePagina').then((m) => ({ default: m.TicketDetallePagina })),
+);
 const EquiposPagina = lazy(() =>
   import('./modules/equipos/EquiposPagina').then((m) => ({ default: m.EquiposPagina })),
 );
@@ -47,6 +53,8 @@ export default function App() {
                 />
                 <Route path="/usuarios" element={<UsuariosPagina />} />
                 <Route path="/equipos" element={<EquiposPagina />} />
+                <Route path="/tickets" element={<TicketsPagina />} />
+                <Route path="/tickets/:id" element={<TicketDetallePagina />} />
                 <Route path="/equipos/:id" element={<EquipoDetallePagina />} />
               </Route>
             </Route>

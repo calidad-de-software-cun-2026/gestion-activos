@@ -71,11 +71,13 @@ export async function crearEquipo(datos: EquipoCrear): Promise<Equipo> {
   return data as Equipo;
 }
 
+export type EquipoActualizar = Partial<EquipoCrear> & {
+  estado?: EstadoEquipo;
+  asignado_a?: string | null;
+};
+
 /** Actualiza equipo. */
-export async function actualizarEquipo(
-  id: string,
-  datos: Partial<EquipoCrear> & { estado?: EstadoEquipo; asignado_a?: string | null },
-): Promise<Equipo> {
+export async function actualizarEquipo(id: string, datos: EquipoActualizar): Promise<Equipo> {
   const { data, error } = await supabase
     .from('equipos')
     .update(datos)

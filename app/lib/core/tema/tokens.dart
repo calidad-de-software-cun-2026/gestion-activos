@@ -84,3 +84,23 @@ const Color equipoMantenimientoPunto = Color(0xFFF59E0B);
 const Color equipoBajaFondo = Color(0xFFF3F4F6);
 const Color equipoBajaTexto = Color(0xFF374151);
 const Color equipoBajaPunto = Color(0xFF6B7280);
+
+// ---------- Tickets (mismos valores que web/src/shared/estilos/tokens.css) ----------
+const Color ticketAbiertoFondo = Color(0xFFF3F4F6);
+const Color ticketAbiertoTexto = Color(0xFF374151);
+const Color ticketAbiertoPunto = Color(0xFF6B7280);
+const Color ticketAsignadoFondo = Color(0xFFEFF6FF);
+const Color ticketAsignadoTexto = Color(0xFF1D4ED8);
+const Color ticketAsignadoPunto = Color(0xFF2563EB);
+const Color ticketEnProcesoFondo = Color(0xFFFFFBEB);
+const Color ticketEnProcesoTexto = Color(0xFFB45309);
+const Color ticketEnProcesoPunto = Color(0xFFF59E0B);
+const Color ticketResueltoFondo = Color(0xFFF0FDF4);
+const Color ticketResueltoTexto = Color(0xFF15803D);
+const Color ticketResueltoPunto = Color(0xFF16A34A);
+const Color ticketCerradoFondo = Color(0xFFE5E7EB);
+const Color ticketCerradoTexto = Color(0xFF1F2937);
+const Color ticketCerradoPunto = Color(0xFF4B5563);
+const Color prioridadBaja = Color(0xFF9CA3AF);
+const Color prioridadMedia = Color(0xFFF59E0B);
+const Color prioridadAlta = Color(0xFFDC2626);

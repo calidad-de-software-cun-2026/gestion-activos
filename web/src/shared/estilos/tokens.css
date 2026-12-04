@@ -51,4 +51,20 @@
   --equipo-dado-de-baja-fondo: #f3f4f6;
   --equipo-dado-de-baja-texto: #374151;
   --equipo-dado-de-baja-punto: #6b7280;
+
+  --ticket-abierto-fondo: #f3f4f6;
+  --ticket-abierto-texto: #374151;
+  --ticket-abierto-punto: #6b7280;
+  --ticket-asignado-fondo: #eff6ff;
+  --ticket-asignado-texto: #1d4ed8;
+  --ticket-asignado-punto: #2563eb;
+  --ticket-en-proceso-fondo: #fffbeb;
+  --ticket-en-proceso-texto: #b45309;
+  --ticket-en-proceso-punto: #f59e0b;
+  --ticket-resuelto-fondo: #f0fdf4;
+  --ticket-resuelto-texto: #15803d;
+  --ticket-resuelto-punto: #16a34a;
+  --ticket-cerrado-fondo: #e5e7eb;
+  --ticket-cerrado-texto: #1f2937;
+  --ticket-cerrado-punto: #4b5563;
 }

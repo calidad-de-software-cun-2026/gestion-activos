@@ -4,6 +4,22 @@
 @import './shared/estilos/tokens.css';
 
 @theme inline {
+  --color-ticket-abierto-fondo: var(--ticket-abierto-fondo);
+  --color-ticket-abierto-texto: var(--ticket-abierto-texto);
+  --color-ticket-abierto-punto: var(--ticket-abierto-punto);
+  --color-ticket-asignado-fondo: var(--ticket-asignado-fondo);
+  --color-ticket-asignado-texto: var(--ticket-asignado-texto);
+  --color-ticket-asignado-punto: var(--ticket-asignado-punto);
+  --color-ticket-en-proceso-fondo: var(--ticket-en-proceso-fondo);
+  --color-ticket-en-proceso-texto: var(--ticket-en-proceso-texto);
+  --color-ticket-en-proceso-punto: var(--ticket-en-proceso-punto);
+  --color-ticket-resuelto-fondo: var(--ticket-resuelto-fondo);
+  --color-ticket-resuelto-texto: var(--ticket-resuelto-texto);
+  --color-ticket-resuelto-punto: var(--ticket-resuelto-punto);
+  --color-ticket-cerrado-fondo: var(--ticket-cerrado-fondo);
+  --color-ticket-cerrado-texto: var(--ticket-cerrado-texto);
+  --color-ticket-cerrado-punto: var(--ticket-cerrado-punto);
+
   --color-primario: var(--primario);
   --color-primario-hover: var(--primario-hover);
   --color-fondo-pagina: var(--fondo-pagina);

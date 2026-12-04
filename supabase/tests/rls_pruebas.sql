@@ -83,6 +83,15 @@ begin
     if sqlerrm like 'Caso 20%' then raise; end if;
   end;
 
+  -- Caso 22 (RF-05): la descripción necesita al menos 10 caracteres (0008).
+  begin
+    insert into public.tickets (equipo_id, creado_por, descripcion)
+    values ('10000000-0000-0000-0000-000000000001', v_empleado, '   x   ');
+    raise exception 'Caso 22 falló: aceptó una descripción de 1 carácter';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 22%' then raise; end if;
+  end;
+
   -- ---------- TÉCNICO ----------
   -- Caso 3 (RNF-SEG-01): un técnico no actualiza tickets que no tiene asignados (0 filas afectadas).
   perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico2, 'role', 'authenticated')::text, true);
@@ -198,7 +207,10 @@ begin
   end;
 
   -- ---------- USUARIO INACTIVO ----------
+  -- La desactivación es preparación: corre como postgres (con el rol anterior, RLS la ignoraría en silencio).
+  perform set_config('role', 'postgres', true);
   update public.perfiles set activo = false where id = v_empleado;
+  perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_empleado, 'role', 'authenticated')::text, true);
 
   -- Caso 9 (RF-02): un usuario desactivado no ve equipos.
@@ -220,7 +232,7 @@ begin
   begin perform 1 from public.ticket_fotos;   raise exception 'Caso 10 falló: anon lee ticket_fotos';   exception when insufficient_privilege then null; end;
   begin perform 1 from public.mantenimientos; raise exception 'Caso 10 falló: anon lee mantenimientos'; exception when insufficient_privilege then null; end;
 
-  raise notice 'TODAS LAS PRUEBAS RLS PASARON (21 casos)';
+  raise notice 'TODAS LAS PRUEBAS RLS PASARON (22 casos)';
 end;
 $$;
 
