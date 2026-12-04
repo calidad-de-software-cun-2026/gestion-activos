@@ -4,6 +4,7 @@ import { LayoutDashboard, Laptop, Users, Ticket, Wrench, LogOut } from 'lucide-r
 import { cerrarSesion } from '../../modules/auth/auth.api';
 import type { Perfil } from '../../modules/auth/auth.api';
 import { Button } from '../ui/button';
+import { useTickets } from '../../modules/tickets/useTickets';
 
 const NOMBRE_ROL = { admin: 'Administrador', tecnico: 'Técnico', empleado: 'Empleado' } as const;
 const enlaces = [
@@ -17,6 +18,9 @@ const enlaces = [
 /** Estructura visual del panel admin. Usada por rutas protegidas. */
 export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
   const navigate = useNavigate();
+  // Tickets abiertos sin técnico: lo primero que el admin debe atender (se actualiza por Realtime).
+  const { data: tickets = [] } = useTickets();
+  const sinAsignar = tickets.filter((t) => t.estado === 'abierto' && !t.tecnico_id).length;
   const salir = async () => {
     await cerrarSesion();
     navigate('/login', { replace: true });
@@ -39,6 +43,14 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
               >
                 <Icono size={18} />
                 <span>{etiqueta}</span>
+                {to === '/tickets' && sinAsignar > 0 ? (
+                  <span
+                    className="ml-auto rounded-full bg-primario px-2 text-[12px] font-medium text-white"
+                    aria-label={`${sinAsignar} tickets sin asignar`}
+                  >
+                    {sinAsignar}
+                  </span>
+                ) : null}
               </NavLink>
             ) : (
               <div

@@ -4,43 +4,31 @@ import { useParams, Link } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { Button } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
-import { Dialogo } from '../../shared/ui/dialogo';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
 import { EtiquetaEstado, IndicadorPrioridad } from '../../shared/ui/badge';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { useToast } from '../../shared/ui/toast';
 import { accionesAdmin, type AccionAdmin } from './tickets.reglas';
-import {
-  useActualizarEstadoAdmin,
-  useActualizarPrioridad,
-  useAsignarTicket,
-  useCargaTecnicos,
-  useEventosTicket,
-  useFotosTicket,
-  useTicket,
-} from './useTickets';
+import { useActualizarEstadoAdmin, useActualizarPrioridad, useTicket } from './useTickets';
+import { DialogoAsignar } from './DialogoAsignar';
+import { TicketFotos } from './TicketFotos';
+import { TicketSeguimiento } from './TicketSeguimiento';
 import type { PrioridadTicket } from './tickets.api';
 
 /** Página de detalle de ticket. Usada por ruta /tickets/:id. */
 export function TicketDetallePagina() {
   const { id = '' } = useParams();
   const { data: ticket, isLoading, error } = useTicket(id);
-  const { data: eventos = [] } = useEventosTicket(id);
-  const { data: fotos = [] } = useFotosTicket(id);
-  const cargaTecnicos = useCargaTecnicos();
-  const asignarMut = useAsignarTicket();
   const prioridadMut = useActualizarPrioridad();
   const estadoMut = useActualizarEstadoAdmin();
   const toast = useToast();
 
   const [dialogoAsignar, setDialogoAsignar] = useState(false);
-  const [tecnicoSel, setTecnicoSel] = useState('');
   const [modalConfirm, setModalConfirm] = useState<null | {
     accion: AccionAdmin;
     titulo: string;
     mensaje: string;
   }>(null);
-  const [fotoGrande, setFotoGrande] = useState<string | null>(null);
 
   if (isLoading)
     return (
@@ -60,7 +48,6 @@ export function TicketDetallePagina() {
 
   const ejecutarAccionAdmin = async (accion: AccionAdmin) => {
     if (accion.clave === 'asignar' || accion.clave === 'reasignar') {
-      setTecnicoSel('');
       setDialogoAsignar(true);
       return;
     }
@@ -100,17 +87,6 @@ export function TicketDetallePagina() {
       setModalConfirm(null);
     } catch (e) {
       toast.notificarError(e instanceof Error ? e.message : 'Error al actualizar');
-    }
-  };
-
-  const guardarAsignacion = async () => {
-    if (!tecnicoSel) return;
-    try {
-      await asignarMut.mutateAsync({ ticketId: ticket.id, tecnicoId: tecnicoSel });
-      toast.notificarExito('Técnico asignado correctamente');
-      setDialogoAsignar(false);
-    } catch (e) {
-      toast.notificarError(e instanceof Error ? e.message : 'Error al asignar');
     }
   };
 
@@ -205,38 +181,10 @@ export function TicketDetallePagina() {
               </p>
             )}
 
-            {fotos.length > 0 ? (
-              <div className="mt-6 border-t border-borde pt-4">
-                <h3 className="mb-3 text-[14px] font-medium text-texto">Fotos adjuntas</h3>
-                <div className="flex flex-wrap gap-3">
-                  {fotos.map((f) => (
-                    <img
-                      key={f.id}
-                      src={f.url}
-                      alt="Evidencia"
-                      className="h-20 w-20 cursor-pointer rounded-control border border-borde object-cover hover:opacity-90"
-                      onClick={() => setFotoGrande(f.url)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
+            <TicketFotos ticketId={ticket.id} />
           </Card>
 
-          <Card className="p-6">
-            <h2 className="mb-4 text-[16px] font-semibold text-texto">Seguimiento</h2>
-            <div className="space-y-4 border-l-2 border-borde pl-4">
-              {eventos.map((ev) => (
-                <div key={ev.id} className="relative">
-                  <div className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primario" />
-                  <div className="text-[14px] font-medium text-texto">{ev.nota}</div>
-                  <div className="text-[12px] text-texto-secundario">
-                    {ev.autor?.nombre ?? 'Sistema'} · {new Date(ev.creado_en).toLocaleString()}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </Card>
+          <TicketSeguimiento ticketId={ticket.id} />
         </div>
 
         <div className="space-y-6">
@@ -270,33 +218,12 @@ export function TicketDetallePagina() {
         </div>
       </div>
 
-      <Dialogo
+      <DialogoAsignar
+        ticketId={ticket.id}
+        tecnicoActualId={ticket.tecnico_id}
         abierto={dialogoAsignar}
-        titulo="Asignar técnico"
         onCerrar={() => setDialogoAsignar(false)}
-      >
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-[14px] font-medium text-texto">Técnico activo</label>
-            <Select value={tecnicoSel} onChange={(e) => setTecnicoSel(e.target.value)}>
-              <option value="">Selecciona un técnico</option>
-              {(cargaTecnicos.data ?? []).map((tec) => (
-                <option key={tec.id} value={tec.id}>
-                  {tec.nombre} · {tec.activos} activos
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variante="secundario" onClick={() => setDialogoAsignar(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={guardarAsignacion} disabled={!tecnicoSel || asignarMut.isPending}>
-              Asignar
-            </Button>
-          </div>
-        </div>
-      </Dialogo>
+      />
 
       <BotonConfirmar
         abierto={!!modalConfirm}
@@ -306,19 +233,6 @@ export function TicketDetallePagina() {
         onConfirmar={confirmarModal}
         cargando={estadoMut.isPending}
       />
-
-      {fotoGrande ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={() => setFotoGrande(null)}
-        >
-          <img
-            src={fotoGrande}
-            alt="Ampliada"
-            className="max-h-[90vh] max-w-[90vw] rounded-tarjeta object-contain"
-          />
-        </div>
-      ) : null}
     </div>
   );
 }

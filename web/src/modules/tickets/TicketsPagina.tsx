@@ -1,7 +1,6 @@
 // Pantalla de lista de tickets admin. Capa: módulo tickets/presentación (RF-05).
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Select } from '../../shared/ui/select';
@@ -27,9 +26,11 @@ function formatearFechaRelativa(iso: string) {
 export function TicketsPagina() {
   const { data, isLoading, error } = useTickets();
   const [busqueda, setBusqueda] = useState('');
-  const [searchParams] = useSearchParams();
-  const estadoParam = searchParams.get('estado');
-  const [filtroEstado, setFiltroEstado] = useState(estadoParam ?? 'pendientes');
+  // El filtro de estado vive en la URL (?estado=) para que Inicio enlace a la lista filtrada.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filtroEstado = searchParams.get('estado') ?? 'pendientes';
+  const setFiltroEstado = (valor: string) =>
+    setSearchParams(valor === 'pendientes' ? {} : { estado: valor }, { replace: true });
   const [filtroPrioridad, setFiltroPrioridad] = useState('todos');
 
   const tickets = useMemo(() => {
@@ -39,6 +40,7 @@ export function TicketsPagina() {
         filtroEstado === 'todos' ||
         (filtroEstado === 'pendientes' &&
           ['abierto', 'asignado', 'en_proceso', 'resuelto'].includes(t.estado)) ||
+        (filtroEstado === 'en_atencion' && ['asignado', 'en_proceso'].includes(t.estado)) ||
         t.estado === filtroEstado;
       const prioridadOk = filtroPrioridad === 'todos' || t.prioridad === filtroPrioridad;
       const qOk =
@@ -132,6 +134,7 @@ export function TicketsPagina() {
             <Select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
               <option value="pendientes">Pendientes</option>
               <option value="todos">Todos los estados</option>
+              <option value="en_atencion">En atención</option>
               <option value="abierto">Abierto</option>
               <option value="asignado">Asignado</option>
               <option value="en_proceso">En proceso</option>

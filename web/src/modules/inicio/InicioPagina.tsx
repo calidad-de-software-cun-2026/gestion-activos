@@ -28,7 +28,7 @@ export function InicioPagina({ perfil }: { perfil: Perfil }) {
             <div className="mt-2 text-[30px] font-semibold text-texto">{sinAsignar}</div>
           </Card>
         </Link>
-        <Link to="/tickets?estado=en_proceso">
+        <Link to="/tickets?estado=en_atencion">
           <Card className="p-6 transition-shadow hover:shadow-sm">
             <div className="text-[14px] font-medium text-texto-secundario">En proceso</div>
             <div className="mt-2 text-[30px] font-semibold text-texto">{enProceso}</div>
