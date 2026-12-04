@@ -198,7 +198,10 @@ begin
   end;
 
   -- ---------- USUARIO INACTIVO ----------
+  -- La desactivación es preparación: corre como postgres (con el rol anterior, RLS la ignoraría en silencio).
+  perform set_config('role', 'postgres', true);
   update public.perfiles set activo = false where id = v_empleado;
+  perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_empleado, 'role', 'authenticated')::text, true);
 
   -- Caso 9 (RF-02): un usuario desactivado no ve equipos.
