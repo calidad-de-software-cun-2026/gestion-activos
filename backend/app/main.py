@@ -1,13 +1,14 @@
-from postgrest.exceptions import APIError
-from fastapi.responses import JSONResponse
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.core.config import obtener_configuracion
+from fastapi.responses import JSONResponse
+from postgrest.exceptions import APIError
+
 from app.core.errores import ErrorDeNegocio, manejar_error_de_negocio
 from app.modules.auth.router import router as auth_router
-from app.modules.usuarios.router import router as usuarios_router
-from app.modules.tickets.router import router as tickets_router
 from app.modules.equipos.router import router as equipos_router
+from app.modules.tickets.router import router as tickets_router
+from app.modules.usuarios.router import router as usuarios_router
+
 
 async def manejar_api_error(request, exc: APIError):
     code = getattr(exc, "code", None)
@@ -21,7 +22,10 @@ async def manejar_api_error(request, exc: APIError):
             msg = str(arg0)
     if code == "P0001":
         return JSONResponse(status_code=409, content={"detail": str(msg)})
-    return JSONResponse(status_code=503, content={"detail": "No se pudo completar la operación en la base de datos"})
+    return JSONResponse(
+        status_code=503, content={"detail": "No se pudo completar la operación en la base de datos"}
+    )
+
 
 def crear_app() -> FastAPI:
     app = FastAPI(title="Gestión de Activos API", version="1.0.0")
@@ -45,5 +49,6 @@ def crear_app() -> FastAPI:
     app.include_router(tickets_router)
     app.include_router(equipos_router)
     return app
+
 
 app = crear_app()

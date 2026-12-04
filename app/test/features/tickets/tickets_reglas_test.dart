@@ -12,16 +12,25 @@ void main() {
     expect(() => estadoTicketDesdeTexto('invalido'), throwsArgumentError);
   });
 
-  test('prioridadTicketDesdeTexto mapea prioridades y desconocido lanza error', () {
-    expect(prioridadTicketDesdeTexto('baja'), PrioridadTicket.baja);
-    expect(prioridadTicketDesdeTexto('media'), PrioridadTicket.media);
-    expect(prioridadTicketDesdeTexto('alta'), PrioridadTicket.alta);
-    expect(() => prioridadTicketDesdeTexto('extrema'), throwsArgumentError);
-  });
+  test(
+    'prioridadTicketDesdeTexto mapea prioridades y desconocido lanza error',
+    () {
+      expect(prioridadTicketDesdeTexto('baja'), PrioridadTicket.baja);
+      expect(prioridadTicketDesdeTexto('media'), PrioridadTicket.media);
+      expect(prioridadTicketDesdeTexto('alta'), PrioridadTicket.alta);
+      expect(() => prioridadTicketDesdeTexto('extrema'), throwsArgumentError);
+    },
+  );
 
   test('siguienteEstadoTecnico avanza según regla', () {
-    expect(siguienteEstadoTecnico(EstadoTicket.asignado), EstadoTicket.enProceso);
-    expect(siguienteEstadoTecnico(EstadoTicket.enProceso), EstadoTicket.resuelto);
+    expect(
+      siguienteEstadoTecnico(EstadoTicket.asignado),
+      EstadoTicket.enProceso,
+    );
+    expect(
+      siguienteEstadoTecnico(EstadoTicket.enProceso),
+      EstadoTicket.resuelto,
+    );
     expect(siguienteEstadoTecnico(EstadoTicket.resuelto), isNull);
     expect(siguienteEstadoTecnico(EstadoTicket.cerrado), isNull);
   });
