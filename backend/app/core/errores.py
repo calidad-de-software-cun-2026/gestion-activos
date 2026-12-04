@@ -3,6 +3,7 @@
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from postgrest.exceptions import APIError
 
 
 class ErrorDeNegocio(Exception):
@@ -27,3 +28,18 @@ def datos_de(respuesta):
     """
 
     return getattr(respuesta, "data", None) if respuesta is not None else None
+
+
+async def manejar_error_de_bd(_request: Request, exc: APIError) -> JSONResponse:
+    """Traduce errores de PostgREST. Registrada en app.main.
+
+    P0001 son las reglas de negocio de los triggers (mensaje en español, pensado para
+    el usuario): 409. Cualquier otro error de la BD no se expone: 503.
+    """
+
+    if exc.code == "P0001" and exc.message:
+        return JSONResponse(status_code=409, content={"detail": exc.message})
+    return JSONResponse(
+        status_code=503,
+        content={"detail": "No se pudo completar la operación en la base de datos"},
+    )

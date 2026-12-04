@@ -331,3 +331,39 @@ def test_api_error_otro_devuelve_503(cliente, supabase_admin_mock):
         json={"tecnico_id": tec_id},
     )
     assert resp.status_code == 503
+
+
+def test_asignar_tecnico_inexistente_y_ids_del_seed_devuelve_409(cliente, supabase_admin_mock):
+    """Ids no v4 (como los del seed) se aceptan; un técnico inexistente da 409, no 500.
+
+    maybe_single().execute() devuelve None cuando no hay fila.
+    """
+    admin_perfil = {"id": "admin-1", "nombre": "Admin", "rol": "admin", "activo": True}
+    supabase_admin_mock.auth.get_user.return_value.user.id = "admin-1"
+    llamadas = [0]
+
+    def table_side_effect(nombre):
+        m = MagicMock()
+        if nombre == "tickets":
+            m.select.return_value.eq.return_value.execute.return_value.data = [
+                {"id": "t-1", "estado": "abierto", "tecnico_id": None}
+            ]
+            return m
+        llamadas[0] += 1
+        q = MagicMock()
+        if llamadas[0] == 1:
+            q.maybe_single.return_value.execute.return_value.data = admin_perfil
+        else:
+            q.maybe_single.return_value.execute.return_value = None
+        m.select.return_value.eq.return_value = q
+        return m
+
+    supabase_admin_mock.table.side_effect = table_side_effect
+
+    resp = cliente.post(
+        "/tickets/20000000-0000-0000-0000-000000000001/asignar",
+        headers={"Authorization": "Bearer ok"},
+        json={"tecnico_id": "00000000-0000-0000-0000-0000000000b1"},
+    )
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "El usuario no es un técnico activo"

@@ -1,6 +1,7 @@
 # Router de tickets. Capa: módulo tickets/router (RF-05/RF-06).
+from uuid import UUID
+
 from fastapi import APIRouter, Depends
-from pydantic import UUID4
 
 from app.core.seguridad import requiere_rol
 from app.core.supabase import obtener_supabase_admin
@@ -12,13 +13,15 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 @router.post("/{ticket_id}/asignar")
 def asignar_ticket(
-    ticket_id: UUID4,
+    ticket_id: UUID,
     datos: TicketAsignar,
     admin=Depends(requiere_rol("admin")),
     supabase_admin=Depends(obtener_supabase_admin),
 ):
     """Asigna o reasigna un ticket a un técnico."""
-    return service.asignar_ticket(supabase_admin, ticket_id, str(datos.tecnico_id), admin["id"])
+    return service.asignar_ticket(
+        supabase_admin, str(ticket_id), str(datos.tecnico_id), admin["id"]
+    )
 
 
 @router.get("/carga-tecnicos")

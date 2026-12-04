@@ -1,5 +1,5 @@
 # Servicio de tickets. Capa: módulo tickets (RF-06).
-from app.core.errores import ErrorDeNegocio
+from app.core.errores import ErrorDeNegocio, datos_de
 
 
 def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: str):
@@ -27,7 +27,7 @@ def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: st
         .maybe_single()
         .execute()
     )
-    tec = res_tec.data
+    tec = datos_de(res_tec)
     if not tec or tec["rol"] != "tecnico" or not tec["activo"]:
         raise ErrorDeNegocio("El usuario no es un técnico activo", 409)
 
