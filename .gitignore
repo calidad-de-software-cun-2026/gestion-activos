@@ -32,3 +32,6 @@ app/env.json
 .idea/
 .vscode/
 *.iml
+
+# Instrucciones internas de cada fase (no se publican)
+docs/specs/
