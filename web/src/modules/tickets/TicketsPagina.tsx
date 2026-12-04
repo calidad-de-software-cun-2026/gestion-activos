@@ -158,23 +158,23 @@ export function TicketsPagina() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : null}
-        {error ? (
+        ) : error ? (
           <p className="text-[14px] text-error">
             {error instanceof Error ? error.message : 'Error al cargar'}
           </p>
-        ) : null}
-        <TablaDatos
-          columnas={columnas}
-          filas={tickets}
-          claveFila={(t) => t.id}
-          estadoVacio={
-            <EstadoVacio
-              titulo="No hay tickets"
-              descripcion="No se encontraron tickets con los filtros actuales."
-            />
-          }
-        />
+        ) : (
+          <TablaDatos
+            columnas={columnas}
+            filas={tickets}
+            claveFila={(t) => t.id}
+            estadoVacio={
+              <EstadoVacio
+                titulo="No hay tickets"
+                descripcion="No se encontraron tickets con los filtros actuales."
+              />
+            }
+          />
+        )}
       </Card>
     </div>
   );
