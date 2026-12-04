@@ -57,7 +57,7 @@ gestion-activos/
 cd backend
 python -m venv .venv
 .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # incluye las de ejecución y las de pruebas
 ```
 
 3. Ejecuta la API:
@@ -130,6 +130,20 @@ Aplicar en orden sobre una base de datos vacía:
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
 10. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+## Despliegue
+
+| Parte | Dónde | Configuración |
+|---|---|---|
+| Base de datos, Auth y Storage | Supabase (cuenta de la CUN) | `supabase/migrations/` |
+| Backend (FastAPI) | Render, plan gratis | `render.yaml` (Blueprint) |
+| Web (React) | Vercel | `web/vercel.json` (raíz del proyecto: `web/`) |
+
+Variables de entorno:
+- **Render:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (solo en el panel de Render, nunca en el repo) y `CORS_ORIGENES` con la URL de Vercel en JSON, por ejemplo `["https://gestion-activos.vercel.app"]`.
+- **Vercel:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL de Render.
+
+El plan gratis de Render apaga el backend tras 15 minutos sin uso: la primera petición después tarda cerca de un minuto. Lo que va directo a Supabase (login, listas, tickets) no se ve afectado.
+
 ## Convención de ramas y commits
 
 - `main`: lo que funciona y se entrega. `develop`: integración. Una rama por tarea: `feature/tickets-asignar`, `fix/qr-invalido`.

@@ -1,0 +1,21 @@
+# Blueprint de Render para el backend FastAPI (https://render.com/docs/blueprint-spec).
+# Las llaves NO van aquí: SUPABASE_SECRET_KEY se escribe en el panel de Render.
+services:
+  - type: web
+    name: gestion-activos-api
+    runtime: python
+    plan: free
+    region: oregon            # misma región que la base de datos (us-west-2)
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /salud
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: SUPABASE_URL
+        value: https://mljohxcttimsesgshvfc.supabase.co
+      - key: SUPABASE_SECRET_KEY
+        sync: false           # Render la pide al crear el servicio
+      - key: CORS_ORIGENES
+        sync: false           # ej: ["https://gestion-activos.vercel.app"]

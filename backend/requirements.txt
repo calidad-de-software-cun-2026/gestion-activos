@@ -1,14 +1,8 @@
-# Dependencias del backend con versión fija, para que todo el equipo instale lo mismo.
+# Dependencias de ejecución del backend (las que instala el servidor en Render).
+# Versión fija para que todo el equipo y la nube instalen lo mismo.
 fastapi==0.165.0
 uvicorn[standard]==0.55.0
 pydantic-settings==2.16.3
 email-validator==2.4.0
 supabase==2.34.1
 qrcode[pil]==8.2
-# Desarrollo y pruebas
-pytest==9.2.0
-httpx==0.28.1
-ruff==0.17.6
-# Solo pruebas: leer el QR generado
-opencv-python-headless==5.1.0.95
-numpy==2.5.5
