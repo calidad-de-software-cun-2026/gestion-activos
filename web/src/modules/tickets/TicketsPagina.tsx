@@ -1,5 +1,6 @@
 // Pantalla de lista de tickets admin. Capa: módulo tickets/presentación (RF-05).
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
@@ -26,7 +27,9 @@ function formatearFechaRelativa(iso: string) {
 export function TicketsPagina() {
   const { data, isLoading, error } = useTickets();
   const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('pendientes');
+  const [searchParams] = useSearchParams();
+  const estadoParam = searchParams.get('estado');
+  const [filtroEstado, setFiltroEstado] = useState(estadoParam ?? 'pendientes');
   const [filtroPrioridad, setFiltroPrioridad] = useState('todos');
 
   const tickets = useMemo(() => {

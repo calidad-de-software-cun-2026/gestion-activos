@@ -241,3 +241,62 @@ def test_carga_tecnicos_cuenta_y_ordena(cliente, supabase_admin_mock):
     assert resp.status_code == 200
     data = resp.json()
     assert len(data) == 2
+
+from postgrest.exceptions import APIError
+
+def test_api_error_p0001_devuelve_409(cliente, supabase_admin_mock):
+    """Prueba manejador APIError P0001 -> 409."""
+    _set_auth_admin(supabase_admin_mock)
+    
+    call_count = [0]
+    def table_side_effect(nombre):
+        m = MagicMock()
+        if nombre == "perfiles":
+            call_count[0] += 1
+            q = MagicMock()
+            data = {"id": "admin-1", "nombre": "Admin", "rol": "admin", "activo": True} if call_count[0] == 1 else {"id": "tec-1", "rol": "tecnico", "activo": True}
+            q.maybe_single.return_value.execute.return_value.data = data
+            m.select.return_value.eq.return_value = q
+            return m
+        if nombre == "tickets":
+            q = MagicMock()
+            q.eq.return_value.execute.return_value.data = [{"id": "t-1", "estado": "abierto", "tecnico_id": None}]
+            m.select.return_value = q
+            m.update.return_value.eq.return_value.select.return_value.execute.side_effect = APIError({"message": "Regla violada", "code": "P0001", "hint": "", "details": ""})
+            return m
+        return m
+    supabase_admin_mock.table.side_effect = table_side_effect
+
+    tid = str(uuid4())
+    tec_id = str(uuid4())
+    resp = cliente.post(f"/tickets/{tid}/asignar", headers={"Authorization": "Bearer ok"}, json={"tecnico_id": tec_id})
+    assert resp.status_code == 409
+    assert resp.json()["detail"] == "Regla violada"
+
+def test_api_error_otro_devuelve_503(cliente, supabase_admin_mock):
+    """Prueba manejador APIError genérico -> 503."""
+    _set_auth_admin(supabase_admin_mock)
+    
+    call_count = [0]
+    def table_side_effect(nombre):
+        m = MagicMock()
+        if nombre == "perfiles":
+            call_count[0] += 1
+            q = MagicMock()
+            data = {"id": "admin-1", "nombre": "Admin", "rol": "admin", "activo": True} if call_count[0] == 1 else {"id": "tec-1", "rol": "tecnico", "activo": True}
+            q.maybe_single.return_value.execute.return_value.data = data
+            m.select.return_value.eq.return_value = q
+            return m
+        if nombre == "tickets":
+            q = MagicMock()
+            q.eq.return_value.execute.return_value.data = [{"id": "t-1", "estado": "abierto", "tecnico_id": None}]
+            m.select.return_value = q
+            m.update.return_value.eq.return_value.select.return_value.execute.side_effect = APIError({"message": "Error db", "code": "XX000", "hint": "", "details": ""})
+            return m
+        return m
+    supabase_admin_mock.table.side_effect = table_side_effect
+
+    tid = str(uuid4())
+    tec_id = str(uuid4())
+    resp = cliente.post(f"/tickets/{tid}/asignar", headers={"Authorization": "Bearer ok"}, json={"tecnico_id": tec_id})
+    assert resp.status_code == 503

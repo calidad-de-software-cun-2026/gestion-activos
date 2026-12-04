@@ -39,7 +39,7 @@ export interface TicketEvento {
 export interface TicketFoto {
   id: string;
   ticket_id: string;
-  url_storage: string;
+  ruta: string;
   creado_en: string;
 }
 
@@ -97,7 +97,7 @@ export async function listarFotosTicket(ticketId: string): Promise<{ id: string;
     fotos.map(async (f) => {
       const { data: sign } = await supabase.storage
         .from('fotos-tickets')
-        .createSignedUrl(f.url_storage, 3600);
+        .createSignedUrl(f.ruta, 3600);
       return { id: f.id, url: sign?.signedUrl ?? '' };
     }),
   );

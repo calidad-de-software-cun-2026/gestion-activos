@@ -20,8 +20,9 @@ const LLAVE = ['tickets'] as const;
 export function useTickets() {
   const qc = useQueryClient();
   useEffect(() => {
+    const canalId = `tickets-${crypto.randomUUID()}`;
     const canal = supabase
-      .channel('public:tickets')
+      .channel(canalId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
         qc.invalidateQueries({ queryKey: LLAVE });
       })
@@ -35,12 +36,12 @@ export function useTickets() {
 }
 
 export function useTicket(id: string) {
-  return useQuery({ queryKey: ['ticket', id], queryFn: () => obtenerTicket(id), enabled: !!id });
+  return useQuery({ queryKey: ['tickets', id], queryFn: () => obtenerTicket(id), enabled: !!id });
 }
 
 export function useEventosTicket(id: string) {
   return useQuery({
-    queryKey: ['ticket-eventos', id],
+    queryKey: ['tickets', id, 'eventos'],
     queryFn: () => listarEventosTicket(id),
     enabled: !!id,
   });
@@ -48,7 +49,7 @@ export function useEventosTicket(id: string) {
 
 export function useFotosTicket(id: string) {
   return useQuery({
-    queryKey: ['ticket-fotos', id],
+    queryKey: ['tickets', id, 'fotos'],
     queryFn: () => listarFotosTicket(id),
     enabled: !!id,
   });
@@ -64,8 +65,9 @@ export function useAsignarTicket() {
     mutationFn: ({ ticketId, tecnicoId }: { ticketId: string; tecnicoId: string }) =>
       asignarTicket(ticketId, tecnicoId),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: LLAVE });
-      qc.invalidateQueries({ queryKey: ['ticket', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+      qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId, 'eventos'] });
     },
   });
 }
@@ -76,8 +78,8 @@ export function useActualizarPrioridad() {
     mutationFn: ({ ticketId, prioridad }: { ticketId: string; prioridad: PrioridadTicket }) =>
       actualizarPrioridad(ticketId, prioridad),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: LLAVE });
-      qc.invalidateQueries({ queryKey: ['ticket', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+      qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
     },
   });
 }
@@ -88,8 +90,9 @@ export function useActualizarEstadoAdmin() {
     mutationFn: ({ ticketId, estado }: { ticketId: string; estado: EstadoTicket }) =>
       actualizarEstadoAdmin(ticketId, estado),
     onSuccess: (_, vars) => {
-      qc.invalidateQueries({ queryKey: LLAVE });
-      qc.invalidateQueries({ queryKey: ['ticket', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+      qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId, 'eventos'] });
     },
   });
 }

@@ -17,7 +17,7 @@ class FotosRepositorio {
 
     final resultado = <Map<String, dynamic>>[];
     for (final f in lista) {
-      final path = f['url_storage'] as String;
+      final path = f['ruta'] as String;
       final sign = await supabase.storage
           .from('fotos-tickets')
           .createSignedUrl(path, 3600);
@@ -32,7 +32,7 @@ class FotosRepositorio {
     await supabase.storage.from('fotos-tickets').upload(path, archivo);
     await supabase.from('ticket_fotos').insert({
       'ticket_id': ticketId,
-      'url_storage': path,
+      'ruta': path,
     });
   }
 }

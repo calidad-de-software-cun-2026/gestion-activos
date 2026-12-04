@@ -154,7 +154,7 @@ class _ReportarTicketPantallaState
       }
     } catch (e) {
       setState(() {
-        error = e.toString();
+        error = mensajeDeError(e);
         cargando = false;
       });
     }

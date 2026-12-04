@@ -132,7 +132,10 @@ class _ListaTecnico extends ConsumerWidget {
             ),
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => Center(
-        child: Text(e.toString(), style: const TextStyle(color: colorError)),
+        child: Text(
+          mensajeDeError(e),
+          style: const TextStyle(color: colorError),
+        ),
       ),
     );
   }

@@ -105,8 +105,10 @@ class AdminTicketsPantalla extends ConsumerWidget {
                 ),
               ),
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) =>
-                  Text(e.toString(), style: const TextStyle(color: colorError)),
+              error: (e, _) => Text(
+                mensajeDeError(e),
+                style: const TextStyle(color: colorError),
+              ),
             ),
           ),
         ],
