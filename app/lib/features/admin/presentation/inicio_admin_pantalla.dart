@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
 import '../../auth/presentation/sesion_provider.dart';
+import '../../tickets/domain/ticket.dart';
+import '../../tickets/presentation/tickets_providers.dart';
 
 /// Shell de escritorio para admin. Usado por rutas /admin/*.
 class LayoutAdminEscritorio extends ConsumerWidget {
@@ -19,6 +21,14 @@ class LayoutAdminEscritorio extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
+    // Tickets abiertos sin técnico (se actualiza por Realtime).
+    final sinAsignar =
+        ref
+            .watch(ticketsAdminProvider)
+            .value
+            ?.where((t) => t.estado == EstadoTicket.abierto)
+            .length ??
+        0;
     return Scaffold(
       body: Row(
         children: [
@@ -58,6 +68,13 @@ class LayoutAdminEscritorio extends ConsumerWidget {
                   etiqueta: 'Usuarios',
                   activo: indice == 2,
                   onTap: () => alSeleccionar(2),
+                ),
+                _NavItem(
+                  icono: Icons.confirmation_number_outlined,
+                  etiqueta: 'Tickets',
+                  activo: indice == 3,
+                  contador: sinAsignar,
+                  onTap: () => alSeleccionar(3),
                 ),
                 const Spacer(),
                 const Divider(height: 1),
@@ -106,11 +123,13 @@ class _NavItem extends StatelessWidget {
   final String etiqueta;
   final bool activo;
   final VoidCallback onTap;
+  final int contador;
   const _NavItem({
     required this.icono,
     required this.etiqueta,
     required this.activo,
     required this.onTap,
+    this.contador = 0,
   });
   @override
   Widget build(BuildContext context) => Padding(
@@ -142,6 +161,25 @@ class _NavItem extends StatelessWidget {
                   fontWeight: activo ? FontWeight.w500 : FontWeight.w400,
                 ),
               ),
+              if (contador > 0) ...[
+                const Spacer(),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: espacio8),
+                  decoration: BoxDecoration(
+                    color: colorPrimario,
+                    borderRadius: BorderRadius.circular(radioPildora),
+                  ),
+                  child: Text(
+                    '$contador',
+                    semanticsLabel: '$contador tickets sin asignar',
+                    style: const TextStyle(
+                      fontSize: tamano12,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -185,7 +223,7 @@ class InicioAdminPantalla extends ConsumerWidget {
           ),
           const SizedBox(height: espacio24),
           const Text(
-            'Usa el menú lateral para gestionar equipos y usuarios.',
+            'Usa el menú lateral para gestionar equipos, usuarios y tickets.',
             style: TextStyle(color: colorTextoSecundario),
           ),
         ],

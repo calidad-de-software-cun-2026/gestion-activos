@@ -1,63 +1,83 @@
-// Repositorio tickets. Capa: features/tickets/data (RF-05/RF-06/RF-08).
+// Repositorio de tickets. Capa: features/tickets/data (RF-05/RF-06/RF-07/RF-08).
+// Lecturas y cambios del técnico/empleado van directo a Supabase (RLS + triggers);
+// asignar y la carga de técnicos pasan por el backend.
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/api/cliente_api.dart';
 import '../domain/ticket.dart';
+
+const _columnas =
+    '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), '
+    'creador:perfiles!tickets_creado_por_fkey(nombre), '
+    'tecnico:perfiles!tickets_tecnico_id_fkey(nombre)';
+
+/// Técnico activo con su número de tickets en curso (GET /tickets/carga-tecnicos).
+class CargaTecnico {
+  final String id;
+  final String nombre;
+  final int activos;
+  const CargaTecnico(this.id, this.nombre, this.activos);
+}
 
 class TicketsRepositorio {
   final SupabaseClient supabase;
   final ClienteApi api;
   TicketsRepositorio(this.supabase, this.api);
 
-  Future<List<Ticket>> listar() async {
-    final data = await supabase
+  List<Ticket> _mapear(dynamic data) => (data as List)
+      .map((e) => Ticket.desdeMapa(Map<String, dynamic>.from(e)))
+      .toList();
+
+  /// Todos los tickets que el usuario puede ver (el admin ve todos por RLS).
+  Future<List<Ticket>> listar() async => _mapear(
+    await supabase
         .from('tickets')
-        .select(
-          '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-        )
-        .order('creado_en', ascending: false);
-    return (data as List)
-        .map((e) => Ticket.desdeMapa(Map<String, dynamic>.from(e)))
-        .toList();
+        .select(_columnas)
+        .order('creado_en', ascending: false),
+  );
+
+  Future<List<Ticket>> listarDeEmpleado(String usuarioId) async => _mapear(
+    await supabase
+        .from('tickets')
+        .select(_columnas)
+        .eq('creado_por', usuarioId)
+        .order('creado_en', ascending: false),
+  );
+
+  /// Por atender: asignado y en proceso. Resueltos: resuelto y cerrado de los últimos 30 días.
+  Future<List<Ticket>> listarDeTecnico(
+    String tecnicoId, {
+    required bool resueltos,
+  }) async {
+    var consulta = supabase
+        .from('tickets')
+        .select(_columnas)
+        .eq('tecnico_id', tecnicoId)
+        .inFilter(
+          'estado',
+          resueltos ? ['resuelto', 'cerrado'] : ['asignado', 'en_proceso'],
+        );
+    if (resueltos) {
+      final desde = DateTime.now().toUtc().subtract(const Duration(days: 30));
+      consulta = consulta.gte('actualizado_en', desde.toIso8601String());
+    }
+    return _mapear(await consulta.order('creado_en'));
   }
 
-  Future<List<Ticket>> listarMisTickets(String userId) async {
+  Future<Ticket> obtener(String id) async {
     final data = await supabase
         .from('tickets')
-        .select(
-          '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-        )
-        .eq('creado_por', userId)
-        .order('creado_en', ascending: false);
-    return (data as List)
-        .map((e) => Ticket.desdeMapa(Map<String, dynamic>.from(e)))
-        .toList();
+        .select(_columnas)
+        .eq('id', id)
+        .single();
+    return Ticket.desdeMapa(Map<String, dynamic>.from(data));
   }
 
-  Future<List<Ticket>> listarMisTicketsTecnico(
-    String tecId,
-    bool resueltos,
-  ) async {
-    final estados = resueltos
-        ? ['resuelto', 'cerrado']
-        : ['asignado', 'en_proceso'];
-    final data = await supabase
-        .from('tickets')
-        .select(
-          '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-        )
-        .eq('tecnico_id', tecId)
-        .inFilter('estado', estados)
-        .order('creado_en', ascending: false);
-    return (data as List)
-        .map((e) => Ticket.desdeMapa(Map<String, dynamic>.from(e)))
-        .toList();
-  }
-
+  /// Regla RF-05: el empleado solo envía estos cuatro campos; el resto lo pone la BD.
   Future<Ticket> crear({
     required String equipoId,
     required String creadoPor,
     required String descripcion,
-    required String prioridad,
+    required PrioridadTicket prioridad,
   }) async {
     final data = await supabase
         .from('tickets')
@@ -65,47 +85,70 @@ class TicketsRepositorio {
           'equipo_id': equipoId,
           'creado_por': creadoPor,
           'descripcion': descripcion,
-          'prioridad': prioridad,
+          'prioridad': prioridadTicketATexto(prioridad),
         })
-        .select()
+        .select(_columnas)
         .single();
     return Ticket.desdeMapa(Map<String, dynamic>.from(data));
   }
 
-  Future<void> actualizarEstadoTecnico(
-    String id,
-    String estado, {
-    String? diagnostico,
-    String? solucion,
+  /// Guarda la atención del técnico sin cambiar el estado.
+  Future<void> guardarAtencion(
+    String id, {
+    required String diagnostico,
+    required String solucion,
     String? fechaAtencion,
   }) async {
-    final map = <String, dynamic>{'estado': estado};
-    if (diagnostico != null) map['diagnostico'] = diagnostico;
-    if (solucion != null) map['solucion'] = solucion;
-    if (fechaAtencion != null) map['fecha_atencion'] = fechaAtencion;
+    await supabase
+        .from('tickets')
+        .update({
+          'diagnostico': diagnostico,
+          'solucion': solucion,
+          'fecha_atencion': fechaAtencion,
+        })
+        .eq('id', id);
+  }
 
-    await supabase.from('tickets').update(map).eq('id', id);
+  /// Cambio de estado; la BD valida quién puede hacer cada transición.
+  Future<void> cambiarEstado(String id, EstadoTicket estado) async {
+    await supabase
+        .from('tickets')
+        .update({'estado': estadoTicketATexto(estado)})
+        .eq('id', id);
+  }
+
+  Future<void> cambiarPrioridad(String id, PrioridadTicket prioridad) async {
+    await supabase
+        .from('tickets')
+        .update({'prioridad': prioridadTicketATexto(prioridad)})
+        .eq('id', id);
   }
 
   Future<void> asignar(String ticketId, String tecnicoId) async {
-    await api.postJson('/tickets/$ticketId/asignar', {
+    await api.postJson<Object?>('/tickets/$ticketId/asignar', {
       'tecnico_id': tecnicoId,
-    }, (_) => null);
+    }, (j) => j);
   }
 
-  Future<List<Map<String, dynamic>>> cargaTecnicos() async {
-    return await api.getJson(
-      '/tickets/carga-tecnicos',
-      (j) => (j as List).map((e) => Map<String, dynamic>.from(e)).toList(),
-    );
-  }
+  Future<List<CargaTecnico>> cargaTecnicos() => api.getJson(
+    '/tickets/carga-tecnicos',
+    (j) => (j as List)
+        .map(
+          (e) => CargaTecnico(
+            e['id'] as String,
+            e['nombre'] as String,
+            (e['activos'] as num).toInt(),
+          ),
+        )
+        .toList(),
+  );
 
   Future<List<EventoTicket>> eventos(String ticketId) async {
     final data = await supabase
         .from('ticket_eventos')
         .select('*, autor:perfiles!ticket_eventos_autor_id_fkey(nombre)')
         .eq('ticket_id', ticketId)
-        .order('creado_en', ascending: true);
+        .order('creado_en');
     return (data as List)
         .map((e) => EventoTicket.desdeMapa(Map<String, dynamic>.from(e)))
         .toList();

@@ -27,6 +27,18 @@ class EquiposRepositorio {
     return Equipo.desdeMapa(Map<String, dynamic>.from(data));
   }
 
+  /// Equipo con ese código, o null si no existe. Usada por el escáner (RF-05).
+  Future<Equipo?> buscarPorCodigo(String codigo) async {
+    final data = await supabase
+        .from('equipos')
+        .select('*, asignado:perfiles!equipos_asignado_a_fkey(nombre)')
+        .eq('codigo', codigo)
+        .maybeSingle();
+    return data == null
+        ? null
+        : Equipo.desdeMapa(Map<String, dynamic>.from(data));
+  }
+
   Future<List<Equipo>> listarMisEquipos(String usuarioId) async {
     final data = await supabase
         .from('equipos')

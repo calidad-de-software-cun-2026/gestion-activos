@@ -1,28 +1,53 @@
-// Pantalla admin de tickets escritorio. Capa: features/tickets/presentation (RF-05/RF-06).
+// Lista de tickets del admin en escritorio. Capa: features/tickets/presentation (RF-05).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/api/cliente_api.dart';
+import 'package:go_router/go_router.dart';
+import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
-import '../../../shared/widgets/etiqueta_estado.dart';
-import '../data/tickets_repositorio.dart';
+import '../../../shared/widgets/etiqueta_ticket.dart';
+import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
+import 'tickets_providers.dart';
+import 'widgets_ticket.dart';
 
-final ticketsRepoP = Provider(
-  (ref) => TicketsRepositorio(
-    Supabase.instance.client,
-    ClienteApi(Supabase.instance.client),
-  ),
-);
-final ticketsProvider = FutureProvider<List<Ticket>>(
-  (ref) => ref.watch(ticketsRepoP).listar(),
-);
+/// Filtros de la lista; "pendientes" excluye los cerrados.
+enum FiltroTickets { pendientes, todos, abierto, enAtencion, resuelto, cerrado }
 
-class AdminTicketsPantalla extends ConsumerWidget {
+bool pasaFiltro(Ticket t, FiltroTickets f) => switch (f) {
+  FiltroTickets.pendientes => t.estado != EstadoTicket.cerrado,
+  FiltroTickets.todos => true,
+  FiltroTickets.abierto => t.estado == EstadoTicket.abierto,
+  FiltroTickets.enAtencion =>
+    t.estado == EstadoTicket.asignado || t.estado == EstadoTicket.enProceso,
+  FiltroTickets.resuelto => t.estado == EstadoTicket.resuelto,
+  FiltroTickets.cerrado => t.estado == EstadoTicket.cerrado,
+};
+
+const _nombresFiltro = {
+  FiltroTickets.pendientes: 'Pendientes',
+  FiltroTickets.todos: 'Todos',
+  FiltroTickets.abierto: 'Sin asignar',
+  FiltroTickets.enAtencion: 'En atención',
+  FiltroTickets.resuelto: 'Resueltos por cerrar',
+  FiltroTickets.cerrado: 'Cerrados',
+};
+
+/// Ruta `/admin/tickets`.
+class AdminTicketsPantalla extends ConsumerStatefulWidget {
   const AdminTicketsPantalla({super.key});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final tickets = ref.watch(ticketsProvider);
+  ConsumerState<AdminTicketsPantalla> createState() =>
+      _AdminTicketsPantallaState();
+}
+
+class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
+  FiltroTickets _filtro = FiltroTickets.pendientes;
+  String _busqueda = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final tickets = ref.watch(ticketsAdminProvider);
     return Padding(
       padding: const EdgeInsets.all(espacio24),
       child: Column(
@@ -33,148 +58,105 @@ class AdminTicketsPantalla extends ConsumerWidget {
             style: TextStyle(fontSize: tamano24, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: espacio16),
+          Row(
+            children: [
+              SizedBox(
+                width: 320,
+                child: TextField(
+                  onChanged: (v) => setState(() => _busqueda = v),
+                  decoration: const InputDecoration(
+                    hintText: 'Buscar por código o descripción',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              const SizedBox(width: espacio12),
+              DropdownButton<FiltroTickets>(
+                value: _filtro,
+                onChanged: (f) => setState(() => _filtro = f ?? _filtro),
+                items: [
+                  for (final f in FiltroTickets.values)
+                    DropdownMenuItem(value: f, child: Text(_nombresFiltro[f]!)),
+                ],
+              ),
+            ],
+          ),
+          const SizedBox(height: espacio16),
           Expanded(
             child: tickets.when(
-              data: (lista) => Container(
-                decoration: BoxDecoration(
-                  color: colorSuperficie,
-                  border: Border.all(color: colorBorde),
-                  borderRadius: BorderRadius.circular(radioTarjeta),
-                ),
-                child: SingleChildScrollView(
-                  child: DataTable(
-                    headingTextStyle: const TextStyle(
-                      fontSize: tamano12,
-                      color: colorTextoSecundario,
-                      fontWeight: FontWeight.w500,
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Text(
+                mensajeDeError(e),
+                style: const TextStyle(color: colorError),
+              ),
+              data: (lista) {
+                final q = _busqueda.trim().toLowerCase();
+                final filas = ordenarPorPrioridad(
+                  lista
+                      .where((t) => pasaFiltro(t, _filtro))
+                      .where(
+                        (t) =>
+                            q.isEmpty ||
+                            (t.equipoCodigo ?? '').toLowerCase().contains(q) ||
+                            t.descripcion.toLowerCase().contains(q),
+                      )
+                      .toList(),
+                );
+                if (filas.isEmpty) {
+                  return const Center(
+                    child: Text(
+                      'No hay tickets con estos filtros',
+                      style: TextStyle(color: colorTextoSecundario),
                     ),
-                    dataTextStyle: const TextStyle(
-                      fontSize: tamano14,
-                      color: colorTexto,
-                    ),
-                    columns: const [
-                      DataColumn(label: Text('EQUIPO')),
-                      DataColumn(label: Text('DESCRIPCIÓN')),
-                      DataColumn(label: Text('PRIORIDAD')),
-                      DataColumn(label: Text('ESTADO')),
-                      DataColumn(label: Text('REPORTÓ')),
-                      DataColumn(label: Text('TÉCNICO')),
-                      DataColumn(label: Text('ACCIONES')),
-                    ],
-                    rows: lista
-                        .map(
-                          (t) => DataRow(
+                  );
+                }
+                return SingleChildScrollView(
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: DataTable(
+                      showCheckboxColumn: false,
+                      columns: const [
+                        DataColumn(label: Text('Equipo')),
+                        DataColumn(label: Text('Descripción')),
+                        DataColumn(label: Text('Prioridad')),
+                        DataColumn(label: Text('Estado')),
+                        DataColumn(label: Text('Reportó')),
+                        DataColumn(label: Text('Técnico')),
+                        DataColumn(label: Text('Creado')),
+                      ],
+                      rows: [
+                        for (final t in filas)
+                          DataRow(
+                            onSelectChanged: (_) =>
+                                context.go('/admin/tickets/${t.id}'),
                             cells: [
-                              DataCell(
-                                Text(
-                                  t.equipoCodigo ?? '—',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ),
+                              DataCell(Text(t.equipoCodigo ?? '—')),
                               DataCell(
                                 SizedBox(
-                                  width: 200,
+                                  width: 260,
                                   child: Text(
                                     t.descripcion,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ),
-                              DataCell(Text(t.prioridad.name)),
                               DataCell(
-                                EtiquetaEstado(
-                                  estado: estadoTicketATexto(t.estado),
-                                ),
+                                IndicadorPrioridad(prioridad: t.prioridad),
                               ),
+                              DataCell(EtiquetaEstadoTicket(estado: t.estado)),
                               DataCell(Text(t.creadorNombre ?? '—')),
                               DataCell(Text(t.tecnicoNombre ?? 'Sin asignar')),
-                              DataCell(
-                                TextButton(
-                                  onPressed: () =>
-                                      _dialogoAsignar(context, ref, t),
-                                  child: const Text('Asignar'),
-                                ),
-                              ),
+                              DataCell(Text(haceCuanto(t.creadoEn))),
                             ],
                           ),
-                        )
-                        .toList(),
-                  ),
-                ),
-              ),
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Text(
-                mensajeDeError(e),
-                style: const TextStyle(color: colorError),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _dialogoAsignar(
-    BuildContext context,
-    WidgetRef ref,
-    Ticket t,
-  ) async {
-    String? tecId;
-    await showDialog(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Asignar ticket #${t.id.substring(0, 8)}'),
-        content: FutureBuilder<List<Map<String, dynamic>>>(
-          future: ref.read(ticketsRepoP).cargaTecnicos(),
-          builder: (context, snap) {
-            if (!snap.hasData) {
-              return const SizedBox(
-                height: 60,
-                child: Center(child: CircularProgressIndicator()),
-              );
-            }
-            final tecs = snap.data!;
-            return DropdownButtonFormField<String>(
-              decoration: const InputDecoration(labelText: 'Técnico activo'),
-              items: tecs
-                  .map(
-                    (tc) => DropdownMenuItem(
-                      value: tc['id'] as String,
-                      child: Text('${tc['nombre']} · ${tc['activos']} activos'),
+                      ],
                     ),
-                  )
-                  .toList(),
-              onChanged: (v) => tecId = v,
-            );
-          },
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (tecId == null) {
-                return;
-              }
-              try {
-                await ref.read(ticketsRepoP).asignar(t.id, tecId!);
-                ref.invalidate(ticketsProvider);
-                if (c.mounted) {
-                  Navigator.pop(c);
-                }
-              } catch (err) {
-                if (c.mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(err.toString())));
-                }
-              }
-            },
-            child: const Text('Asignar'),
+                  ),
+                );
+              },
+            ),
           ),
         ],
       ),
