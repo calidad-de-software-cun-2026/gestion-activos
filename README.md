@@ -132,17 +132,17 @@ Los usuarios de prueba deben crearse antes del seed con la API de administració
 10. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
 ## Despliegue
 
-| Parte | Dónde | Configuración |
+| Parte | Dónde | URL |
 |---|---|---|
-| Base de datos, Auth y Storage | Supabase (cuenta de la CUN) | `supabase/migrations/` |
-| Backend (FastAPI) | Render, plan gratis | `render.yaml` (Blueprint) |
-| Web (React) | Vercel | `web/vercel.json` (raíz del proyecto: `web/`) |
+| Base de datos, Auth y Storage | Supabase (cuenta de la CUN) | `https://mljohxcttimsesgshvfc.supabase.co` |
+| Backend (FastAPI) | Vercel, proyecto `gestion-activos-api` (raíz `backend/`) | https://gestion-activos-api.vercel.app |
+| Web (React) | Vercel, proyecto `gestion-activos` (raíz `web/`) | https://gestion-activos-dun.vercel.app |
 
-Variables de entorno:
-- **Render:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (solo en el panel de Render, nunca en el repo) y `CORS_ORIGENES` con la URL de Vercel en JSON, por ejemplo `["https://gestion-activos.vercel.app"]`.
-- **Vercel:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL de Render.
+Variables de entorno (se configuran en el panel de Vercel, nunca en el repo):
+- **Backend:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (sensible) y `CORS_ORIGENES` en JSON, por ejemplo `["https://gestion-activos-dun.vercel.app"]`.
+- **Web:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL del backend.
 
-El plan gratis de Render apaga el backend tras 15 minutos sin uso: la primera petición después tarda cerca de un minuto. Lo que va directo a Supabase (login, listas, tickets) no se ve afectado.
+Para publicar a mano: `vercel deploy --prod` dentro de `backend/` o de `web/`. En el backend, `index.py` expone la app para Vercel y `.vercelignore` deja fuera `.env`, las pruebas y `pyproject.toml` (si se sube, Vercel lo usa en lugar de `requirements.txt`).
 
 ## Convención de ramas y commits
 
