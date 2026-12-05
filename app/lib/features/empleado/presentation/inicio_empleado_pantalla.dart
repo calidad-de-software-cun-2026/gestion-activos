@@ -1,4 +1,4 @@
-// Inicio del empleado (Android): Mis equipos y Mis tickets. Capa: features/empleado (RF-05).
+// Inicio del empleado (Android): Mis equipos y Mis tickets. Capa: features/empleado (RF-05, RF-10).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -152,14 +152,25 @@ class _TarjetaEquipo extends StatelessWidget {
               color: colorTextoSecundario,
             ),
           ),
-          if (e.estado != EstadoEquipo.dadoDeBaja) ...[
-            const SizedBox(height: espacio12),
-            OutlinedButton.icon(
-              onPressed: () => context.push('/empleado/reportar', extra: e),
-              icon: const Icon(Icons.report_problem_outlined, size: 18),
-              label: const Text('Reportar falla'),
-            ),
-          ],
+          const SizedBox(height: espacio12),
+          Wrap(
+            spacing: espacio8,
+            runSpacing: espacio8,
+            children: [
+              if (e.estado != EstadoEquipo.dadoDeBaja)
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/empleado/reportar', extra: e),
+                  icon: const Icon(Icons.report_problem_outlined, size: 18),
+                  label: const Text('Reportar falla'),
+                ),
+              TextButton.icon(
+                onPressed: () =>
+                    context.push('/empleado/equipos/${e.id}/historial'),
+                icon: const Icon(Icons.history, size: 18),
+                label: const Text('Historial'),
+              ),
+            ],
+          ),
         ],
       ),
     );

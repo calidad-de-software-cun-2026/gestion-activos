@@ -130,6 +130,13 @@ class TicketsRepositorio {
     }, (j) => j);
   }
 
+  /// Regla RF-12: el backend elige al técnico activo con menos carga. Devuelve su nombre.
+  Future<String> asignarAutomatico(String ticketId) => api.postJson(
+    '/tickets/$ticketId/asignar-auto',
+    const {},
+    (j) => (j as Map)['tecnico_nombre'] as String,
+  );
+
   Future<List<CargaTecnico>> cargaTecnicos() => api.getJson(
     '/tickets/carga-tecnicos',
     (j) => (j as List)

@@ -10,12 +10,14 @@ import '../../features/auth/presentation/sin_acceso_pantalla.dart';
 import '../../features/equipos/presentation/equipo_detalle_pantalla.dart';
 import '../../features/equipos/domain/equipo.dart';
 import '../../features/equipos/presentation/equipos_admin_pantalla.dart';
+import '../../features/equipos/presentation/escanear_qr_pantalla.dart';
+import '../../features/mantenimientos/domain/mantenimiento.dart';
+import '../../features/mantenimientos/presentation/pantallas_mantenimiento.dart';
 import '../../features/empleado/presentation/inicio_empleado_pantalla.dart';
 import '../../features/tecnico/presentation/inicio_tecnico_pantalla.dart';
 import '../../features/tickets/presentation/admin_ticket_detalle_pantalla.dart';
 import '../../features/tickets/presentation/admin_tickets_pantalla.dart';
 import '../../features/tickets/presentation/empleado_ticket_detalle_pantalla.dart';
-import '../../features/tickets/presentation/escanear_qr_pantalla.dart';
 import '../../features/tickets/presentation/reportar_ticket_pantalla.dart';
 import '../../features/tickets/presentation/tecnico_ticket_detalle_pantalla.dart';
 import '../../features/usuarios/presentation/usuarios_pantalla.dart';
@@ -106,12 +108,41 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             TecnicoTicketDetallePantalla(ticketId: state.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/tecnico/escanear',
+        builder: (context, state) => EscanearQrPantalla(
+          alEncontrar: (c, e) =>
+              c.pushReplacement('/tecnico/equipos/${e.id}/mantenimiento'),
+        ),
+      ),
+      GoRoute(
+        path: '/tecnico/equipos/:id/mantenimiento',
+        // ?tipo=correctivo cuando se abre desde un ticket.
+        builder: (context, state) => RegistrarMantenimientoPantalla(
+          equipoId: state.pathParameters['id']!,
+          tipoInicial: tipoMantenimientoDesdeTexto(
+            state.uri.queryParameters['tipo'] ?? 'preventivo',
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/tecnico/equipos/:id/historial',
+        builder: (context, state) =>
+            HistorialEquipoPantalla(equipoId: state.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/empleado',
         builder: (context, state) => const InicioEmpleadoPantalla(),
       ),
       GoRoute(
         path: '/empleado/escanear',
-        builder: (context, state) => const EscanearQrPantalla(),
+        builder: (context, state) => EscanearQrPantalla(
+          alEncontrar: (c, e) =>
+              c.pushReplacement('/empleado/reportar', extra: e),
+          alternativa: (
+            texto: 'Elegir de mis equipos',
+            alPresionar: () => context.go('/empleado'),
+          ),
+        ),
       ),
       GoRoute(
         path: '/empleado/reportar',
@@ -120,6 +151,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             state.extra is Equipo ? null : '/empleado',
         builder: (context, state) =>
             ReportarTicketPantalla(equipo: state.extra! as Equipo),
+      ),
+      GoRoute(
+        path: '/empleado/equipos/:id/historial',
+        builder: (context, state) => HistorialEquipoPantalla(
+          equipoId: state.pathParameters['id']!,
+          alTocarTicket: (c, id) => c.push('/empleado/tickets/$id'),
+        ),
       ),
       GoRoute(
         path: '/empleado/tickets/:id',

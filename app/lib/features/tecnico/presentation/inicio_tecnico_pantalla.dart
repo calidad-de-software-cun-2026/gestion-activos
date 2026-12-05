@@ -1,12 +1,14 @@
-// Inicio del técnico (Android): tickets asignados. Capa: features/tecnico (RF-07).
+// Inicio del técnico (Android): tickets y mantenimientos. Capa: features/tecnico (RF-07, RF-09).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/presentation/sesion_provider.dart';
+import '../../mantenimientos/presentation/pantallas_mantenimiento.dart';
 import '../../tickets/presentation/tickets_providers.dart';
 import '../../tickets/presentation/widgets_ticket.dart';
 
-/// Ruta `/tecnico`. Pestañas "Por atender" y "Resueltos (30 días)", con Realtime.
+/// Ruta `/tecnico`. Pestañas "Por atender", "Resueltos (30 días)" y "Mantenimientos".
+/// El botón flotante abre el escáner para registrar un mantenimiento.
 class InicioTecnicoPantalla extends ConsumerWidget {
   const InicioTecnicoPantalla({super.key});
 
@@ -14,7 +16,7 @@ class InicioTecnicoPantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text('Hola, ${perfil?.nombre ?? ''}'),
@@ -30,6 +32,7 @@ class InicioTecnicoPantalla extends ConsumerWidget {
             tabs: [
               Tab(text: 'Por atender'),
               Tab(text: 'Resueltos (30 días)'),
+              Tab(text: 'Mantenimientos'),
             ],
           ),
         ),
@@ -37,7 +40,13 @@ class InicioTecnicoPantalla extends ConsumerWidget {
           children: [
             _ListaTecnico(resueltos: false),
             _ListaTecnico(resueltos: true),
+            MisMantenimientos(),
           ],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/tecnico/escanear'),
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Registrar mantenimiento'),
         ),
       ),
     );
