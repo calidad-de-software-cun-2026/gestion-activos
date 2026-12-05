@@ -9,7 +9,12 @@ import { EtiquetaEstado, IndicadorPrioridad } from '../../shared/ui/badge';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { useToast } from '../../shared/ui/toast';
 import { accionesAdmin, type AccionAdmin } from './tickets.reglas';
-import { useActualizarEstadoAdmin, useActualizarPrioridad, useTicket } from './useTickets';
+import {
+  useActualizarEstadoAdmin,
+  useActualizarPrioridad,
+  useAsignarAutomatico,
+  useTicket,
+} from './useTickets';
 import { DialogoAsignar } from './DialogoAsignar';
 import { TicketFotos } from './TicketFotos';
 import { TicketSeguimiento } from './TicketSeguimiento';
@@ -21,6 +26,7 @@ export function TicketDetallePagina() {
   const { data: ticket, isLoading, error } = useTicket(id);
   const prioridadMut = useActualizarPrioridad();
   const estadoMut = useActualizarEstadoAdmin();
+  const asignarAutoMut = useAsignarAutomatico();
   const toast = useToast();
 
   const [dialogoAsignar, setDialogoAsignar] = useState(false);
@@ -107,6 +113,24 @@ export function TicketDetallePagina() {
         </div>
 
         <div className="flex gap-2">
+          {ticket.estado === 'abierto' && !ticket.tecnico_id ? (
+            <Button
+              variante="secundario"
+              disabled={asignarAutoMut.isPending}
+              onClick={async () => {
+                try {
+                  const res = await asignarAutoMut.mutateAsync(ticket.id);
+                  toast.notificarExito(`Asignado a ${res.tecnico_nombre}`);
+                } catch (e) {
+                  toast.notificarError(
+                    e instanceof Error ? e.message : 'Error al asignar automáticamente',
+                  );
+                }
+              }}
+            >
+              {asignarAutoMut.isPending ? 'Asignando...' : 'Asignar automáticamente'}
+            </Button>
+          ) : null}
           {acciones.map((acc) => (
             <Button
               key={acc.clave}

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   actualizarEstadoAdmin,
   actualizarPrioridad,
+  asignarAutomaticoTicket,
   asignarTicket,
   listarCargaTecnicos,
   listarEventosTicket,
@@ -25,6 +26,7 @@ export function useTickets() {
       .channel(canalId)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => {
         qc.invalidateQueries({ queryKey: LLAVE });
+        qc.invalidateQueries({ queryKey: ['reportes'] });
       })
       .subscribe();
     return () => {
@@ -68,6 +70,20 @@ export function useAsignarTicket() {
       qc.invalidateQueries({ queryKey: ['tickets'] });
       qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
       qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId, 'eventos'] });
+      qc.invalidateQueries({ queryKey: ['reportes'] });
+    },
+  });
+}
+
+export function useAsignarAutomatico() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (ticketId: string) => asignarAutomaticoTicket(ticketId),
+    onSuccess: (_, ticketId) => {
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+      qc.invalidateQueries({ queryKey: ['tickets', ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets', ticketId, 'eventos'] });
+      qc.invalidateQueries({ queryKey: ['reportes'] });
     },
   });
 }
@@ -80,6 +96,7 @@ export function useActualizarPrioridad() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ['tickets'] });
       qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
+      qc.invalidateQueries({ queryKey: ['reportes'] });
     },
   });
 }
@@ -93,6 +110,7 @@ export function useActualizarEstadoAdmin() {
       qc.invalidateQueries({ queryKey: ['tickets'] });
       qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId] });
       qc.invalidateQueries({ queryKey: ['tickets', vars.ticketId, 'eventos'] });
+      qc.invalidateQueries({ queryKey: ['reportes'] });
     },
   });
 }

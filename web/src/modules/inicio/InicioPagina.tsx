@@ -1,12 +1,16 @@
-// Página de inicio del panel admin. Capa: módulo inicio (RF-05).
-import { Link } from 'react-router-dom';
+// Página de inicio del panel admin. Capa: módulo inicio (RF-05, RF-11).
+import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { useTickets } from '../tickets/useTickets';
 import type { Perfil } from '../auth/auth.api';
+import { DashboardReportes } from '../reportes/DashboardReportes';
+import { periodoDesdeUrl } from '../reportes/reportes.formato';
 
 /** Página de inicio del panel administrador. */
 export function InicioPagina({ perfil }: { perfil: Perfil }) {
   const { data: tickets = [] } = useTickets();
+  const [params, setParams] = useSearchParams();
+  const dias = periodoDesdeUrl(params.get('dias'));
 
   const sinAsignar = tickets.filter((t) => t.estado === 'abierto' && !t.tecnico_id).length;
   const enProceso = tickets.filter(
@@ -43,6 +47,11 @@ export function InicioPagina({ perfil }: { perfil: Perfil }) {
           </Card>
         </Link>
       </div>
+
+      <DashboardReportes
+        dias={dias}
+        alCambiarDias={(d) => setParams({ dias: String(d) }, { replace: true })}
+      />
     </div>
   );
 }
