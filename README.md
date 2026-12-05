@@ -142,7 +142,7 @@ Variables de entorno (se configuran en el panel de Vercel, nunca en el repo):
 - **Backend:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (sensible) y `CORS_ORIGENES` en JSON, por ejemplo `["https://gestion-activos-dun.vercel.app"]`.
 - **Web:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL del backend.
 
-Para publicar a mano: `vercel deploy --prod` dentro de `backend/` o de `web/`. En el backend, `index.py` expone la app para Vercel y `.vercelignore` deja fuera `.env`, las pruebas y `pyproject.toml` (si se sube, Vercel lo usa en lugar de `requirements.txt`).
+**Publicación automática:** cada unión a `main` publica en producción; cada rama con push crea una vista previa. Cada proyecto solo se vuelve a construir si cambió su carpeta (`web/` o `backend/`). En el backend, `index.py` expone la app para Vercel y `.vercelignore` deja fuera `.env`, las pruebas y `pyproject.toml` (si se sube, Vercel lo usa en lugar de `requirements.txt`).
 
 ## Convención de ramas y commits
 
