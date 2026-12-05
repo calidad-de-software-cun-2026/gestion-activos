@@ -1,0 +1,12 @@
+# Nunca subir llaves ni archivos locales a Vercel.
+.env
+.env.*
+!.env.example
+.venv
+.pytest_cache
+.ruff_cache
+tests
+requirements-dev.txt
+__pycache__
+# Solo configura ruff/pytest; si se sube, Vercel lo usa en vez de requirements.txt
+pyproject.toml
