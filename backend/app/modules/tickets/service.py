@@ -77,3 +77,51 @@ def listar_carga_tecnicos(supabase_admin):
 
     resultado.sort(key=lambda x: x["activos"])
     return resultado
+
+
+def elegir_tecnico(cargas: list[dict]) -> dict | None:
+    """Regla RF-12: el técnico activo con menos tickets activos;
+
+    si empatan, el primero por nombre.
+    """
+    if not cargas:
+        return None
+    cargas_ordenadas = sorted(
+        cargas,
+        key=lambda x: (x.get("activos", 0), str(x.get("nombre", "")).lower()),
+    )
+    return cargas_ordenadas[0]
+
+
+def asignar_automatico(supabase_admin, ticket_id: str, admin_id: str):
+    """Asigna automáticamente un ticket abierto sin técnico
+
+    al técnico con menos carga (RF-12).
+    """
+    res_ticket = (
+        supabase_admin.table("tickets")
+        .select("id, estado, tecnico_id")
+        .eq("id", ticket_id)
+        .execute()
+    )
+    if not res_ticket.data:
+        raise ErrorDeNegocio("El ticket no existe", 404)
+    ticket = res_ticket.data[0]
+
+    if ticket.get("tecnico_id") is not None:
+        raise ErrorDeNegocio("El ticket ya tiene técnico. Usa Reasignar.", 409)
+
+    if ticket.get("estado") != "abierto":
+        raise ErrorDeNegocio("El ticket no está abierto", 409)
+
+    cargas = listar_carga_tecnicos(supabase_admin)
+    tecnico = elegir_tecnico(cargas)
+    if not tecnico:
+        raise ErrorDeNegocio("No hay técnicos activos", 409)
+
+    asignar_ticket(supabase_admin, ticket_id, tecnico["id"], admin_id)
+    return {
+        "ticket_id": ticket_id,
+        "tecnico_id": tecnico["id"],
+        "tecnico_nombre": tecnico["nombre"],
+    }
