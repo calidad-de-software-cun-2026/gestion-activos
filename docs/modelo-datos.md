@@ -142,3 +142,21 @@ Storage (`fotos-tickets`, bucket privado):
 - Fotos: solo el técnico asignado, mientras el ticket está `asignado` o `en_proceso`, máximo 5 por ticket (jpg/png de hasta 5 MB).
 - Cada asignación, reasignación y cambio de estado queda en `ticket_eventos` con su autor (RNF-AUD-01).
 - La tabla `tickets` está en la publicación de Realtime; Realtime respeta RLS.
+
+## Mantenimientos, historial y reportes (0009)
+
+**Mantenimientos (RF-09)**
+- Los registran el admin (a nombre de cualquier técnico) y el técnico (solo a su nombre). Solo el admin los edita o borra.
+- El responsable (`tecnico_id`) debe ser un técnico activo. La fecha no puede ser futura. No se registran mantenimientos de equipos `dado_de_baja`.
+- `registrado_por` y `creado_en` los pone la base de datos. Al editar no cambian el equipo, `registrado_por` ni `creado_en`.
+- `observaciones` es opcional, de hasta 1000 caracteres; los espacios sobrantes se quitan.
+- Registrar un mantenimiento **no** cambia el estado del equipo: eso lo hace el admin aparte.
+
+**Historial de un equipo (RF-10)**: función `historial_equipo(equipo_id)`.
+- Une los mantenimientos y los tickets del equipo, del más reciente al más antiguo. Columnas: `fecha`, `origen` (`mantenimiento` o `ticket`), `tipo` (preventivo/correctivo, o el estado del ticket), `titulo`, `detalle` (observaciones, o la solución o el diagnóstico del ticket), `responsable` y `referencia` (id).
+- Admin y técnico ven todo el historial del equipo, incluidos tickets de otros técnicos, para aprovechar soluciones anteriores.
+- El empleado solo consulta equipos asignados a él, y de los tickets solo ve los que él creó.
+
+**Resumen para el dashboard (RF-11)**: función `reporte_resumen(dias)`, que devuelve un JSON.
+- Contiene: tickets por estado, equipos por estado, pendientes por prioridad, creados y cerrados en el periodo, horas promedio hasta el cierre, mantenimientos del periodo por tipo y los 5 equipos con más tickets.
+- Solo la ejecuta `service_role`: el backend la expone en `GET /reportes/resumen` después de comprobar que el usuario es admin.
