@@ -115,6 +115,17 @@ export async function asignarTicket(ticketId: string, tecnicoId: string): Promis
   });
 }
 
+export async function asignarAutomaticoTicket(
+  ticketId: string,
+): Promise<{ ticket_id: string; tecnico_id: string; tecnico_nombre: string }> {
+  return llamarApi<{ ticket_id: string; tecnico_id: string; tecnico_nombre: string }>(
+    `/tickets/${ticketId}/asignar-auto`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
 export async function actualizarPrioridad(
   ticketId: string,
   prioridad: PrioridadTicket,

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
 import '../../auth/presentation/sesion_provider.dart';
+import '../../reportes/presentation/dashboard_reportes.dart';
 import '../../tickets/domain/ticket.dart';
 import '../../tickets/presentation/tickets_providers.dart';
 
@@ -188,13 +189,13 @@ class _NavItem extends StatelessWidget {
   );
 }
 
-/// Inicio admin. Usado en /admin.
+/// Inicio admin con el dashboard de reportes (RF-11). Usado en /admin.
 class InicioAdminPantalla extends ConsumerWidget {
   const InicioAdminPantalla({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
-    return Padding(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(espacio24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -226,6 +227,8 @@ class InicioAdminPantalla extends ConsumerWidget {
             'Usa el menú lateral para gestionar equipos, usuarios y tickets.',
             style: TextStyle(color: colorTextoSecundario),
           ),
+          const SizedBox(height: espacio32),
+          const DashboardReportes(),
         ],
       ),
     );

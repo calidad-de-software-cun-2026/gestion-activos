@@ -6,6 +6,7 @@ import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
+import 'boton_asignar_auto.dart';
 import 'fotos_ticket.dart';
 import 'tickets_providers.dart';
 import 'widgets_ticket.dart';
@@ -116,6 +117,8 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
+                if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
+                  BotonAsignarAuto(ticketId: t.id),
                 for (final a in accionesAdmin(t.estado))
                   Padding(
                     padding: const EdgeInsets.only(left: espacio8),
