@@ -17,7 +17,10 @@ String mensajeDeError(Object error) {
     if (error.code == 'P0001') return error.message;
     return 'No se pudo completar la operación. Intenta de nuevo.';
   }
-  if (error is SocketException || error is http.ClientException) {
+  if (error is SocketException ||
+      error is http.ClientException ||
+      error is AuthRetryableFetchException ||
+      error is HandshakeException) {
     return 'Sin conexión con el servidor. Revisa tu red.';
   }
   return 'Ocurrió un error inesperado. Intenta de nuevo.';

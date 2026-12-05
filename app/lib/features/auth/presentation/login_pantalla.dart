@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/errores/mensaje_error.dart';
 import 'sesion_provider.dart';
 
 /// Formulario de inicio de sesión. Usado por empleados/técnicos/admin (RF-01).
@@ -40,8 +42,15 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
       await ref
           .read(sesionControllerProvider.notifier)
           .iniciarSesion(_correoCtrl.text.trim(), _contrasenaCtrl.text);
-    } catch (_) {
-      setState(() => _error = 'Correo o contraseña incorrectos');
+    } on AuthApiException catch (e) {
+      // Solo las credenciales malas dicen "incorrectos"; lo demás muestra su causa real.
+      setState(
+        () => _error = e.code == 'invalid_credentials'
+            ? 'Correo o contraseña incorrectos'
+            : 'No se pudo iniciar sesión (${e.code ?? e.statusCode}).',
+      );
+    } catch (e) {
+      setState(() => _error = mensajeDeError(e));
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
