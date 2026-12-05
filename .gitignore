@@ -14,11 +14,24 @@ env/
 # Node
 node_modules/
 dist/
+dist-ssr/
+*.local
 
-# Flutter
+# Flutter/Dart
 build/
 .dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+coverage/
+app/env.json
 
 # IDE
 .idea/
 .vscode/
+*.iml
+
+# Instrucciones internas de cada fase (no se publican)
+docs/specs/

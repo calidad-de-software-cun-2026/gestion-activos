@@ -1,0 +1,80 @@
+/* Estilos globales de la web. Capa: estilos base; usa tokens de diseño. */
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+@import './shared/estilos/tokens.css';
+
+@theme inline {
+  --color-ticket-abierto-fondo: var(--ticket-abierto-fondo);
+  --color-ticket-abierto-texto: var(--ticket-abierto-texto);
+  --color-ticket-abierto-punto: var(--ticket-abierto-punto);
+  --color-ticket-asignado-fondo: var(--ticket-asignado-fondo);
+  --color-ticket-asignado-texto: var(--ticket-asignado-texto);
+  --color-ticket-asignado-punto: var(--ticket-asignado-punto);
+  --color-ticket-en-proceso-fondo: var(--ticket-en-proceso-fondo);
+  --color-ticket-en-proceso-texto: var(--ticket-en-proceso-texto);
+  --color-ticket-en-proceso-punto: var(--ticket-en-proceso-punto);
+  --color-ticket-resuelto-fondo: var(--ticket-resuelto-fondo);
+  --color-ticket-resuelto-texto: var(--ticket-resuelto-texto);
+  --color-ticket-resuelto-punto: var(--ticket-resuelto-punto);
+  --color-ticket-cerrado-fondo: var(--ticket-cerrado-fondo);
+  --color-ticket-cerrado-texto: var(--ticket-cerrado-texto);
+  --color-ticket-cerrado-punto: var(--ticket-cerrado-punto);
+
+  --color-primario: var(--primario);
+  --color-primario-hover: var(--primario-hover);
+  --color-fondo-pagina: var(--fondo-pagina);
+  --color-superficie: var(--superficie);
+  --color-borde: var(--borde);
+  --color-hover-fila: var(--hover-fila);
+  --color-texto: var(--texto);
+  --color-texto-secundario: var(--texto-secundario);
+  --color-error: var(--error);
+  --color-equipo-disponible-fondo: var(--equipo-disponible-fondo);
+  --color-equipo-disponible-texto: var(--equipo-disponible-texto);
+  --color-equipo-disponible-punto: var(--equipo-disponible-punto);
+  --color-equipo-asignado-fondo: var(--equipo-asignado-fondo);
+  --color-equipo-asignado-texto: var(--equipo-asignado-texto);
+  --color-equipo-asignado-punto: var(--equipo-asignado-punto);
+  --color-equipo-en-mantenimiento-fondo: var(--equipo-en-mantenimiento-fondo);
+  --color-equipo-en-mantenimiento-texto: var(--equipo-en-mantenimiento-texto);
+  --color-equipo-en-mantenimiento-punto: var(--equipo-en-mantenimiento-punto);
+  --color-equipo-dado-de-baja-fondo: var(--equipo-dado-de-baja-fondo);
+  --color-equipo-dado-de-baja-texto: var(--equipo-dado-de-baja-texto);
+  --color-equipo-dado-de-baja-punto: var(--equipo-dado-de-baja-punto);
+  --radius-control: var(--radio-control);
+  --radius-tarjeta: var(--radio-tarjeta);
+  --radius-pildora: var(--radio-pildora);
+  --font-sans: var(--fuente);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  font-size: var(--tamano-base);
+  font-weight: var(--peso-regular);
+  color: var(--texto);
+  background: var(--fondo-pagina);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  .no-imprimir {
+    display: none !important;
+  }
+  .solo-imprimir {
+    display: block !important;
+  }
+}

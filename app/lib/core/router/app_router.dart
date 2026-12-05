@@ -1,0 +1,132 @@
+// Configuración de GoRouter de la app. Capa: core/router (RF-01).
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../features/admin/presentation/inicio_admin_pantalla.dart';
+import '../../features/auth/presentation/login_pantalla.dart';
+import '../../features/auth/presentation/sesion_provider.dart';
+import '../../features/auth/presentation/sin_acceso_pantalla.dart';
+import '../../features/equipos/presentation/equipo_detalle_pantalla.dart';
+import '../../features/equipos/domain/equipo.dart';
+import '../../features/equipos/presentation/equipos_admin_pantalla.dart';
+import '../../features/empleado/presentation/inicio_empleado_pantalla.dart';
+import '../../features/tecnico/presentation/inicio_tecnico_pantalla.dart';
+import '../../features/tickets/presentation/admin_ticket_detalle_pantalla.dart';
+import '../../features/tickets/presentation/admin_tickets_pantalla.dart';
+import '../../features/tickets/presentation/empleado_ticket_detalle_pantalla.dart';
+import '../../features/tickets/presentation/escanear_qr_pantalla.dart';
+import '../../features/tickets/presentation/reportar_ticket_pantalla.dart';
+import '../../features/tickets/presentation/tecnico_ticket_detalle_pantalla.dart';
+import '../../features/usuarios/presentation/usuarios_pantalla.dart';
+import 'redireccion.dart';
+
+bool esPlataformaEscritorio() {
+  if (kIsWeb) return false;
+  return Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final notificador = ref.watch(sesionCambioProvider);
+  return GoRouter(
+    initialLocation: '/login',
+    refreshListenable: notificador,
+    redirect: (context, state) {
+      final sesion = ref.read(sesionControllerProvider);
+      return calcularRedireccion(
+        perfil: sesion.perfil,
+        sesionActiva: sesion.sesion != null,
+        ubicacion: state.matchedLocation,
+        esEscritorio: esPlataformaEscritorio(),
+        cargando: sesion.cargando,
+      );
+    },
+    routes: [
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginPantalla(),
+      ),
+      GoRoute(
+        path: '/sin-acceso',
+        builder: (context, state) => const SinAccesoPantalla(),
+      ),
+      ShellRoute(
+        builder: (context, state, child) {
+          final loc = state.matchedLocation;
+          const secciones = [
+            '/admin',
+            '/admin/equipos',
+            '/admin/usuarios',
+            '/admin/tickets',
+          ];
+          final idx = secciones.lastIndexWhere((s) => loc.startsWith(s));
+          return LayoutAdminEscritorio(
+            indice: idx < 0 ? 0 : idx,
+            alSeleccionar: (i) => context.go(secciones[i]),
+            child: child,
+          );
+        },
+        routes: [
+          GoRoute(
+            path: '/admin',
+            builder: (context, state) => const InicioAdminPantalla(),
+          ),
+          GoRoute(
+            path: '/admin/equipos',
+            builder: (context, state) => const EquiposAdminPantalla(),
+          ),
+          GoRoute(
+            path: '/admin/equipos/:id',
+            builder: (context, state) =>
+                EquipoDetallePantalla(equipoId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/admin/usuarios',
+            builder: (context, state) => const UsuariosPantalla(),
+          ),
+          GoRoute(
+            path: '/admin/tickets',
+            builder: (context, state) => const AdminTicketsPantalla(),
+          ),
+          GoRoute(
+            path: '/admin/tickets/:id',
+            builder: (context, state) => AdminTicketDetallePantalla(
+              ticketId: state.pathParameters['id']!,
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/tecnico',
+        builder: (context, state) => const InicioTecnicoPantalla(),
+      ),
+      GoRoute(
+        path: '/tecnico/tickets/:id',
+        builder: (context, state) =>
+            TecnicoTicketDetallePantalla(ticketId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/empleado',
+        builder: (context, state) => const InicioEmpleadoPantalla(),
+      ),
+      GoRoute(
+        path: '/empleado/escanear',
+        builder: (context, state) => const EscanearQrPantalla(),
+      ),
+      GoRoute(
+        path: '/empleado/reportar',
+        // El equipo llega en `extra`; sin él (p. ej. tras reiniciar) se vuelve al inicio.
+        redirect: (context, state) =>
+            state.extra is Equipo ? null : '/empleado',
+        builder: (context, state) =>
+            ReportarTicketPantalla(equipo: state.extra! as Equipo),
+      ),
+      GoRoute(
+        path: '/empleado/tickets/:id',
+        builder: (context, state) => EmpleadoTicketDetallePantalla(
+          ticketId: state.pathParameters['id']!,
+        ),
+      ),
+    ],
+  );
+});

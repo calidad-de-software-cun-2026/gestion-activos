@@ -74,6 +74,24 @@ begin
   select count(*) into v_count from public.ticket_eventos where ticket_id = v_nuevo and estado_nuevo = 'abierto';
   if v_count <> 1 then raise exception 'Caso 13 falló: no se registró el evento de creación'; end if;
 
+  -- Caso 20 (RF-05): no se reporta una falla de un equipo dado de baja (EQ-0005).
+  begin
+    insert into public.tickets (equipo_id, creado_por, descripcion)
+    values ('10000000-0000-0000-0000-000000000005', v_empleado, 'La impresora no imprime');
+    raise exception 'Caso 20 falló: creó ticket de un equipo dado de baja';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 20%' then raise; end if;
+  end;
+
+  -- Caso 22 (RF-05): la descripción necesita al menos 10 caracteres (0008).
+  begin
+    insert into public.tickets (equipo_id, creado_por, descripcion)
+    values ('10000000-0000-0000-0000-000000000001', v_empleado, '   x   ');
+    raise exception 'Caso 22 falló: aceptó una descripción de 1 carácter';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 22%' then raise; end if;
+  end;
+
   -- ---------- TÉCNICO ----------
   -- Caso 3 (RNF-SEG-01): un técnico no actualiza tickets que no tiene asignados (0 filas afectadas).
   perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico2, 'role', 'authenticated')::text, true);
@@ -135,8 +153,64 @@ begin
    order by creado_en desc limit 1;
   if v_uuid is distinct from v_admin then raise exception 'Caso 8 falló: evento sin autor correcto'; end if;
 
+  -- Caso 15 (RF-08): un ticket cerrado no lo modifica nadie, ni el admin.
+  begin
+    update public.tickets set prioridad = 'baja' where id = t_resuelto;
+    raise exception 'Caso 15 falló: el admin modificó un ticket cerrado';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 15%' then raise; end if;
+  end;
+
+  -- Caso 16 (RF-06): no se asigna un ticket a alguien que no es técnico.
+  begin
+    update public.tickets set tecnico_id = v_empleado, estado = 'asignado' where id = t_ajeno;
+    raise exception 'Caso 16 falló: asignó el ticket a un empleado';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 16%' then raise; end if;
+  end;
+
+  -- Caso 17 (RF-06, RNF-AUD-01): el admin asigna un técnico y queda el evento.
+  update public.tickets set tecnico_id = v_tecnico2, estado = 'asignado' where id = t_ajeno
+  returning estado into v_estado;
+  select count(*) into v_count from public.ticket_eventos
+   where ticket_id = t_ajeno and nota = 'Técnico asignado' and autor_id = v_admin;
+  if v_estado is distinct from 'asignado' or v_count <> 1 then
+    raise exception 'Caso 17 falló: asignación válida rechazada o sin evento';
+  end if;
+
+  -- Caso 18 (RF-08): el admin no cierra un ticket que sigue en proceso.
+  begin
+    update public.tickets set estado = 'cerrado' where id = t_en_proceso;
+    raise exception 'Caso 18 falló: cerró un ticket en proceso';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 18%' then raise; end if;
+  end;
+
+  -- ---------- TÉCNICO (después del cierre) ----------
+  perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico, 'role', 'authenticated')::text, true);
+
+  -- Caso 19 (RF-07): no se marca resuelto sin diagnóstico y solución.
+  begin
+    update public.tickets set estado = 'resuelto', diagnostico = 'Falla de fuente', solucion = ' '
+     where id = t_en_proceso;
+    raise exception 'Caso 19 falló: resolvió sin solución';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 19%' then raise; end if;
+  end;
+
+  -- Caso 21 (RF-07): no se suben fotos a un ticket cerrado.
+  begin
+    insert into public.ticket_fotos (ticket_id, ruta)
+    values (t_resuelto, 'tickets/' || t_resuelto::text || '/foto.jpg');
+    raise exception 'Caso 21 falló: subió foto a un ticket cerrado';
+  exception when insufficient_privilege then null;
+  end;
+
   -- ---------- USUARIO INACTIVO ----------
+  -- La desactivación es preparación: corre como postgres (con el rol anterior, RLS la ignoraría en silencio).
+  perform set_config('role', 'postgres', true);
   update public.perfiles set activo = false where id = v_empleado;
+  perform set_config('role', 'authenticated', true);
   perform set_config('request.jwt.claims', json_build_object('sub', v_empleado, 'role', 'authenticated')::text, true);
 
   -- Caso 9 (RF-02): un usuario desactivado no ve equipos.
@@ -158,7 +232,7 @@ begin
   begin perform 1 from public.ticket_fotos;   raise exception 'Caso 10 falló: anon lee ticket_fotos';   exception when insufficient_privilege then null; end;
   begin perform 1 from public.mantenimientos; raise exception 'Caso 10 falló: anon lee mantenimientos'; exception when insufficient_privilege then null; end;
 
-  raise notice 'TODAS LAS PRUEBAS RLS PASARON (14 casos)';
+  raise notice 'TODAS LAS PRUEBAS RLS PASARON (22 casos)';
 end;
 $$;
 

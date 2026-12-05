@@ -1,0 +1,8 @@
+# Desarrollo y pruebas: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest==9.2.0
+httpx==0.28.1
+ruff==0.17.6
+# Solo pruebas: leer el QR generado
+opencv-python-headless==5.1.0.95
+numpy==2.5.5

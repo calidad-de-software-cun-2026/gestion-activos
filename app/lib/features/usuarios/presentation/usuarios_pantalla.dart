@@ -1,0 +1,305 @@
+// Pantalla de usuarios admin escritorio. Capa: features/usuarios/presentation (RF-02).
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../../core/errores/mensaje_error.dart';
+import '../../../core/api/cliente_api.dart';
+import '../../../core/tema/tokens.dart';
+import '../../auth/presentation/sesion_provider.dart';
+import '../data/usuarios_repositorio.dart';
+import '../domain/usuario.dart';
+
+final usuariosRepoProvider = Provider(
+  (ref) => UsuariosRepositorio(ClienteApi(Supabase.instance.client)),
+);
+final usuariosProvider = FutureProvider<List<Usuario>>(
+  (ref) => ref.watch(usuariosRepoProvider).listar(),
+);
+
+class UsuariosPantalla extends ConsumerWidget {
+  const UsuariosPantalla({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final usuarios = ref.watch(usuariosProvider);
+    final miId = ref.watch(sesionControllerProvider).perfil?.id;
+    return Padding(
+      padding: const EdgeInsets.all(espacio24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Usuarios',
+                  style: TextStyle(
+                    fontSize: tamano24,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              FilledButton(
+                onPressed: () => _abrirCrear(context, ref),
+                child: const Text('Nuevo usuario'),
+              ),
+            ],
+          ),
+          const SizedBox(height: espacio16),
+          Expanded(
+            child: usuarios.when(
+              data: (lista) => _Tabla(lista: lista, miId: miId),
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Text(
+                mensajeDeError(e),
+                style: const TextStyle(color: colorError),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _abrirCrear(BuildContext context, WidgetRef ref) async {
+    await showDialog(
+      context: context,
+      builder: (_) => _DialogoUsuario(ref: ref),
+    );
+  }
+}
+
+class _Tabla extends ConsumerWidget {
+  final List<Usuario> lista;
+  final String? miId;
+  const _Tabla({required this.lista, required this.miId});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Container(
+      decoration: BoxDecoration(
+        color: colorSuperficie,
+        border: Border.all(color: colorBorde),
+        borderRadius: BorderRadius.circular(radioTarjeta),
+      ),
+      child: SingleChildScrollView(
+        child: DataTable(
+          headingTextStyle: const TextStyle(
+            fontSize: tamano12,
+            color: colorTextoSecundario,
+            fontWeight: FontWeight.w500,
+          ),
+          dataTextStyle: const TextStyle(fontSize: tamano14, color: colorTexto),
+          columns: const [
+            DataColumn(label: Text('NOMBRE')),
+            DataColumn(label: Text('CORREO')),
+            DataColumn(label: Text('ROL')),
+            DataColumn(label: Text('ESTADO')),
+            DataColumn(label: Text('ACCIONES')),
+          ],
+          rows: lista.map((u) {
+            final soyYo = u.id == miId;
+            return DataRow(
+              cells: [
+                DataCell(Text(u.nombre + (soyYo ? ' (tú)' : ''))),
+                DataCell(Text(u.correo)),
+                DataCell(Text(u.rol)),
+                DataCell(
+                  Text(
+                    u.activo ? 'Activo' : 'Inactivo',
+                    style: TextStyle(
+                      color: u.activo
+                          ? equipoDisponibleTexto
+                          : colorTextoSecundario,
+                    ),
+                  ),
+                ),
+                DataCell(
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => showDialog(
+                          context: context,
+                          builder: (_) => _DialogoUsuario(ref: ref, usuario: u),
+                        ),
+                        child: const Text('Editar'),
+                      ),
+                      if (!soyYo)
+                        TextButton(
+                          onPressed: () => _toggle(context, ref, u),
+                          child: Text(u.activo ? 'Desactivar' : 'Activar'),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          }).toList(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, Usuario u) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(u.activo ? 'Desactivar usuario' : 'Activar usuario'),
+        content: Text('¿Confirmar para ${u.nombre}?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Confirmar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) {
+      return;
+    }
+    try {
+      final repo = ref.read(usuariosRepoProvider);
+      if (u.activo) {
+        await repo.desactivar(u.id);
+      } else {
+        await repo.activar(u.id);
+      }
+      ref.invalidate(usuariosProvider);
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+      }
+    }
+  }
+}
+
+class _DialogoUsuario extends StatefulWidget {
+  final WidgetRef ref;
+  final Usuario? usuario;
+  const _DialogoUsuario({required this.ref, this.usuario});
+  @override
+  State<_DialogoUsuario> createState() => _DialogoUsuarioState();
+}
+
+class _DialogoUsuarioState extends State<_DialogoUsuario> {
+  late final TextEditingController nombre = TextEditingController(
+    text: widget.usuario?.nombre ?? '',
+  );
+  late final TextEditingController correo = TextEditingController(
+    text: widget.usuario?.correo ?? '',
+  );
+  late final TextEditingController contrasena = TextEditingController(
+    text: 'Temp12345!',
+  );
+  late String rol = widget.usuario?.rol ?? 'empleado';
+  bool cargando = false;
+  String? error;
+  @override
+  Widget build(BuildContext context) {
+    final crear = widget.usuario == null;
+    final miId = widget.ref.watch(sesionControllerProvider).perfil?.id;
+    final soyYo = widget.usuario?.id == miId;
+    return AlertDialog(
+      title: Text(crear ? 'Nuevo usuario' : 'Editar usuario'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nombre,
+              decoration: const InputDecoration(labelText: 'Nombre'),
+            ),
+            const SizedBox(height: espacio12),
+            if (crear)
+              TextField(
+                controller: correo,
+                decoration: const InputDecoration(labelText: 'Correo'),
+              ),
+            if (crear) const SizedBox(height: espacio12),
+            DropdownButtonFormField<String>(
+              // ignore: deprecated_member_use
+              value: rol,
+              decoration: const InputDecoration(labelText: 'Rol'),
+              items: const [
+                DropdownMenuItem(value: 'admin', child: Text('Administrador')),
+                DropdownMenuItem(value: 'tecnico', child: Text('Técnico')),
+                DropdownMenuItem(value: 'empleado', child: Text('Empleado')),
+              ],
+              onChanged: soyYo ? null : (v) => setState(() => rol = v ?? rol),
+            ),
+            if (crear) const SizedBox(height: espacio12),
+            if (crear)
+              TextField(
+                controller: contrasena,
+                decoration: const InputDecoration(
+                  labelText: 'Contraseña temporal',
+                ),
+              ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: espacio8),
+                child: Text(
+                  error!,
+                  style: const TextStyle(color: colorError, fontSize: tamano12),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: cargando ? null : _guardar,
+          child: const Text('Guardar'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _guardar() async {
+    setState(() {
+      cargando = true;
+      error = null;
+    });
+    try {
+      final repo = widget.ref.read(usuariosRepoProvider);
+      if (widget.usuario == null) {
+        if (contrasena.text.length < 8) {
+          setState(() {
+            error = 'La contraseña debe tener al menos 8 caracteres';
+            cargando = false;
+          });
+          return;
+        }
+        await repo.crear(
+          nombre: nombre.text.trim(),
+          correo: correo.text.trim(),
+          rol: rol,
+          contrasena: contrasena.text,
+        );
+      } else {
+        await repo.actualizar(
+          widget.usuario!.id,
+          nombre: nombre.text.trim(),
+          rol: rol,
+        );
+      }
+      widget.ref.invalidate(usuariosProvider);
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      setState(() {
+        error = mensajeDeError(e);
+        cargando = false;
+      });
+    }
+  }
+}

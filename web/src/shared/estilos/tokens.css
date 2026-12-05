@@ -1,0 +1,70 @@
+/* Tokens de diseño web. Fuente única: docs/diseno/tokens.md. Capa: estilos compartidos. */
+:root {
+  --primario: #2563eb;
+  --primario-hover: #1d4ed8;
+  --fondo-pagina: #f9fafb;
+  --superficie: #ffffff;
+  --borde: #e5e7eb;
+  --hover-fila: #f3f4f6;
+  --texto: #111827;
+  --texto-secundario: #6b7280;
+  --error: #dc2626;
+
+  --radio-control: 8px;
+  --radio-tarjeta: 12px;
+  --radio-pildora: 9999px;
+
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 24px;
+  --espacio-6: 32px;
+  --espacio-7: 48px;
+
+  --fuente: 'Inter Variable', Inter, system-ui, -apple-system, sans-serif;
+  --peso-regular: 400;
+  --peso-medio: 500;
+  --peso-semibold: 600;
+
+  --tamano-12: 12px;
+  --tamano-14: 14px;
+  --tamano-16: 16px;
+  --tamano-20: 20px;
+  --tamano-24: 24px;
+  --tamano-30: 30px;
+  --tamano-base: var(--tamano-14);
+
+  --sombra-flotante: 0 8px 24px rgba(17, 24, 39, 0.08);
+  --transicion-duracion: 180ms;
+  --transicion: var(--transicion-duracion) ease-out;
+
+  --equipo-disponible-fondo: #f0fdf4;
+  --equipo-disponible-texto: #15803d;
+  --equipo-disponible-punto: #16a34a;
+  --equipo-asignado-fondo: #eff6ff;
+  --equipo-asignado-texto: #1d4ed8;
+  --equipo-asignado-punto: #2563eb;
+  --equipo-en-mantenimiento-fondo: #fffbeb;
+  --equipo-en-mantenimiento-texto: #b45309;
+  --equipo-en-mantenimiento-punto: #f59e0b;
+  --equipo-dado-de-baja-fondo: #f3f4f6;
+  --equipo-dado-de-baja-texto: #374151;
+  --equipo-dado-de-baja-punto: #6b7280;
+
+  --ticket-abierto-fondo: #f3f4f6;
+  --ticket-abierto-texto: #374151;
+  --ticket-abierto-punto: #6b7280;
+  --ticket-asignado-fondo: #eff6ff;
+  --ticket-asignado-texto: #1d4ed8;
+  --ticket-asignado-punto: #2563eb;
+  --ticket-en-proceso-fondo: #fffbeb;
+  --ticket-en-proceso-texto: #b45309;
+  --ticket-en-proceso-punto: #f59e0b;
+  --ticket-resuelto-fondo: #f0fdf4;
+  --ticket-resuelto-texto: #15803d;
+  --ticket-resuelto-punto: #16a34a;
+  --ticket-cerrado-fondo: #e5e7eb;
+  --ticket-cerrado-texto: #1f2937;
+  --ticket-cerrado-punto: #4b5563;
+}

@@ -107,16 +107,8 @@ values
     now() - interval '1 day',
     null
   )
-on conflict (id) do update set
-  equipo_id = excluded.equipo_id,
-  creado_por = excluded.creado_por,
-  tecnico_id = excluded.tecnico_id,
-  actualizado_por = excluded.actualizado_por,
-  descripcion = excluded.descripcion,
-  prioridad = excluded.prioridad,
-  estado = excluded.estado,
-  diagnostico = excluded.diagnostico,
-  solucion = excluded.solucion;
+-- do nothing: las reglas de 0005 no dejan reescribir tickets (un cerrado es definitivo).
+on conflict (id) do nothing;
 
 -- Mantenimientos de prueba
 insert into public.mantenimientos (id, equipo_id, tecnico_id, tipo, observaciones, fecha)
@@ -143,3 +135,10 @@ on conflict (id) do update set
   tipo = excluded.tipo,
   observaciones = excluded.observaciones,
   fecha = excluded.fecha;
+
+-- Ajusta el contador de códigos para que el próximo equipo nuevo sea EQ-0009 (ver 0004).
+select setval(
+  'public.equipos_codigo_seq',
+  greatest(coalesce((select max(substring(codigo from '^EQ-(\d+)$')::int) from public.equipos), 0), 1),
+  exists (select 1 from public.equipos)
+);
