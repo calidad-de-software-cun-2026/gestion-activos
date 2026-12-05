@@ -206,6 +206,93 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- ---------- MANTENIMIENTOS, HISTORIAL Y REPORTES (0009) ----------
+  perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico, 'role', 'authenticated')::text, true);
+
+  -- Caso 23 (RF-09): un técnico no registra mantenimientos a nombre de otro técnico.
+  begin
+    insert into public.mantenimientos (equipo_id, tecnico_id, tipo)
+    values ('10000000-0000-0000-0000-000000000006', v_tecnico2, 'preventivo');
+    raise exception 'Caso 23 falló: registró a nombre de otro técnico';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Caso 24 (RF-09): la fecha no puede ser futura.
+  begin
+    insert into public.mantenimientos (equipo_id, tecnico_id, tipo, fecha)
+    values ('10000000-0000-0000-0000-000000000006', v_tecnico, 'preventivo', current_date + 1);
+    raise exception 'Caso 24 falló: aceptó una fecha futura';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 24%' then raise; end if;
+  end;
+
+  -- Caso 25 (RF-09): no se registran mantenimientos de un equipo dado de baja (EQ-0005).
+  begin
+    insert into public.mantenimientos (equipo_id, tecnico_id, tipo)
+    values ('10000000-0000-0000-0000-000000000005', v_tecnico, 'correctivo');
+    raise exception 'Caso 25 falló: registró mantenimiento de un equipo dado de baja';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 25%' then raise; end if;
+  end;
+
+  -- Caso 26 (RF-09): el técnico registra el suyo y la BD guarda quién lo registró.
+  insert into public.mantenimientos (equipo_id, tecnico_id, tipo, observaciones)
+  values ('10000000-0000-0000-0000-000000000006', v_tecnico, 'correctivo', '  Cambio de cable  ')
+  returning registrado_por into v_uuid;
+  if v_uuid is distinct from v_tecnico then
+    raise exception 'Caso 26 falló: registrado_por no es el técnico';
+  end if;
+
+  -- Caso 31 (RF-10): el técnico 2 ve en el historial tickets que no son suyos (soluciones previas).
+  perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico2, 'role', 'authenticated')::text, true);
+  select count(*) into v_count from public.historial_equipo('10000000-0000-0000-0000-000000000001')
+  where referencia = t_asignado;
+  if v_count <> 1 then raise exception 'Caso 31 falló: el técnico no ve el historial completo'; end if;
+
+  -- Caso 27 (RF-09): el responsable debe ser un técnico, aunque lo registre el admin.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  begin
+    insert into public.mantenimientos (equipo_id, tecnico_id, tipo)
+    values ('10000000-0000-0000-0000-000000000006', v_empleado, 'preventivo');
+    raise exception 'Caso 27 falló: aceptó a un empleado como responsable';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 27%' then raise; end if;
+  end;
+
+  -- Caso 32 (RF-11): el resumen de reportes solo lo llama el backend, no un usuario.
+  begin
+    perform public.reporte_resumen(30);
+    raise exception 'Caso 32 falló: un usuario ejecutó reporte_resumen';
+  exception when insufficient_privilege then null;
+  end;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_empleado, 'role', 'authenticated')::text, true);
+
+  -- Caso 28 (RF-09): un empleado no registra mantenimientos.
+  begin
+    insert into public.mantenimientos (equipo_id, tecnico_id, tipo)
+    values ('10000000-0000-0000-0000-000000000001', v_tecnico, 'preventivo');
+    raise exception 'Caso 28 falló: un empleado registró un mantenimiento';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Caso 29 (RF-10): un empleado no ve el historial de un equipo que no tiene asignado (EQ-0006).
+  begin
+    perform 1 from public.historial_equipo('10000000-0000-0000-0000-000000000006');
+    raise exception 'Caso 29 falló: el empleado vio el historial de un equipo ajeno';
+  exception when insufficient_privilege then null;
+  end;
+
+  -- Caso 30 (RF-10): en el historial de su equipo, el empleado solo ve los tickets que creó.
+  perform set_config('role', 'postgres', true);
+  insert into public.tickets (equipo_id, creado_por, descripcion)
+  values ('10000000-0000-0000-0000-000000000001', v_otro, 'Ticket de otra persona sobre EQ-0001');
+  perform set_config('role', 'authenticated', true);
+  -- (Se busca por el texto: un join con tickets lo ocultaría el propio RLS y la prueba no diría nada.)
+  select count(*) into v_count from public.historial_equipo('10000000-0000-0000-0000-000000000001') h
+  where h.origen = 'ticket' and h.titulo like 'Ticket de otra persona%';
+  if v_count <> 0 then raise exception 'Caso 30 falló: el empleado ve tickets ajenos en el historial'; end if;
+
   -- ---------- USUARIO INACTIVO ----------
   -- La desactivación es preparación: corre como postgres (con el rol anterior, RLS la ignoraría en silencio).
   perform set_config('role', 'postgres', true);
@@ -232,7 +319,7 @@ begin
   begin perform 1 from public.ticket_fotos;   raise exception 'Caso 10 falló: anon lee ticket_fotos';   exception when insufficient_privilege then null; end;
   begin perform 1 from public.mantenimientos; raise exception 'Caso 10 falló: anon lee mantenimientos'; exception when insufficient_privilege then null; end;
 
-  raise notice 'TODAS LAS PRUEBAS RLS PASARON (22 casos)';
+  raise notice 'TODAS LAS PRUEBAS RLS PASARON (32 casos)';
 end;
 $$;
 
