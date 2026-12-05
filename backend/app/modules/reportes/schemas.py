@@ -8,8 +8,8 @@ class EquipoConMasTickets(BaseModel):
     id: str
     codigo: str
     tipo: str
-    marca: str
-    modelo: str
+    marca: Optional[str] = None  # en equipos, marca y modelo son opcionales
+    modelo: Optional[str] = None
     total: int
 
 

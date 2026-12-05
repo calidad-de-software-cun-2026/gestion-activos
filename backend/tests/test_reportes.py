@@ -196,3 +196,33 @@ def test_asignar_auto_sin_tecnicos_activos_409(cliente, supabase_admin_mock):
     tid = str(uuid4())
     resp = cliente.post(f"/tickets/{tid}/asignar-auto", headers={"Authorization": "Bearer ok"})
     assert resp.status_code == 409
+
+
+def test_reportes_resumen_equipo_sin_marca_ni_modelo(cliente, supabase_admin_mock):
+    """RF-11: un equipo sin marca ni modelo en el top no rompe la respuesta (son opcionales)."""
+    _set_auth_admin(supabase_admin_mock)
+    mock_data = {
+        "dias": 7,
+        "tickets_por_estado": {"abierto": 1},
+        "equipos_por_estado": {"disponible": 1},
+        "pendientes_por_prioridad": {"media": 1},
+        "creados_en_periodo": 1,
+        "cerrados_en_periodo": 0,
+        "horas_promedio_cierre": None,
+        "mantenimientos_en_periodo": {"preventivo": 0, "correctivo": 0},
+        "equipos_con_mas_tickets": [
+            {
+                "id": str(uuid4()),
+                "codigo": "EQ-0009",
+                "tipo": "Mouse",
+                "marca": None,
+                "modelo": None,
+                "total": 1,
+            }
+        ],
+    }
+    supabase_admin_mock.rpc.return_value.execute.return_value.data = mock_data
+
+    resp = cliente.get("/reportes/resumen?dias=7", headers={"Authorization": "Bearer ok"})
+    assert resp.status_code == 200
+    assert resp.json()["equipos_con_mas_tickets"][0]["marca"] is None
