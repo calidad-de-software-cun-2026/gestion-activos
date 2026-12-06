@@ -26,5 +26,6 @@
 | RNF-SEG-03 | Bucket de fotos privado con políticas de acceso por ticket. | Sistema | Alta | 0 |
 | RNF-AUD-01 | Registrar eventos de cambio de estado de tickets con autor y fecha. | Sistema | Alta | 0 |
 | RNF-DAT-01 | Integridad referencial y validaciones de negocio en base de datos. | Sistema | Alta | 0 |
+| RNF-USA-01 | Interfaz legible en celular, web y escritorio: menús sin textos montados, navegación deslizable en pantallas pequeñas y mensajes de error en español. | Todos | Media | 5 |
 
-La columna **Fase** sigue el plan técnico: 1 login por roles · 2 usuarios y equipos · 3 tickets · 4 mantenimientos, historial y dashboard.
+La columna **Fase** sigue el plan técnico: 1 login por roles · 2 usuarios y equipos · 3 tickets · 4 mantenimientos, historial y dashboard · 5 cierre: pruebas, documentación y diseño.

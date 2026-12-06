@@ -47,6 +47,15 @@ gestion-activos/
 └── app/
 ```
 
+## Documentación
+
+- [Requisitos](docs/requisitos.md) y [modelo de datos](docs/modelo-datos.md)
+- [Manual de usuario](docs/manual-de-usuario.md): qué hace cada rol y en qué dispositivo
+- Pruebas:
+  - [casos de prueba manuales](docs/pruebas/casos-de-prueba.md)
+  - [matriz de trazabilidad](docs/pruebas/matriz-trazabilidad.md)
+  - [informe de pruebas](docs/pruebas/informe-de-pruebas.md)
+
 ## Cómo correr cada parte
 
 ### Backend (`backend/`)

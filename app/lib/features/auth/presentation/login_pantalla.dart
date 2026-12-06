@@ -22,6 +22,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
   final _correoCtrl = TextEditingController();
   final _contrasenaCtrl = TextEditingController();
   bool _cargando = false;
+  bool _verContrasena = false;
   String? _error;
 
   @override
@@ -69,16 +70,37 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [colorPrimario, colorPrimarioHover],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.inventory_2_outlined,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(height: espacio24),
           const Text(
             'Gestión de Activos',
             style: TextStyle(
-              fontSize: tamano20,
+              fontSize: 26,
               fontWeight: FontWeight.w600,
-              letterSpacing: -0.2,
+              letterSpacing: -0.7,
+              height: 1.2,
               color: colorTexto,
             ),
           ),
-          const SizedBox(height: espacio4),
+          const SizedBox(height: espacio8),
           Text(
             esEscritorio
                 ? 'Panel del administrador'
@@ -88,11 +110,15 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
               color: colorTextoSecundario,
             ),
           ),
+          const SizedBox(height: espacio32),
           const SizedBox(height: espacio24),
           TextFormField(
             controller: _correoCtrl,
             keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(labelText: 'Correo'),
+            decoration: const InputDecoration(
+              labelText: 'Correo',
+              prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+            ),
             validator: (v) {
               final valor = v?.trim() ?? '';
               if (valor.isEmpty || !valor.contains('@')) {
@@ -104,8 +130,24 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
           const SizedBox(height: espacio16),
           TextFormField(
             controller: _contrasenaCtrl,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Contraseña'),
+            obscureText: !_verContrasena,
+            decoration: InputDecoration(
+              labelText: 'Contraseña',
+              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+              suffixIcon: IconButton(
+                tooltip: _verContrasena
+                    ? 'Ocultar contraseña'
+                    : 'Mostrar contraseña',
+                onPressed: () =>
+                    setState(() => _verContrasena = !_verContrasena),
+                icon: Icon(
+                  _verContrasena
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                ),
+              ),
+            ),
             validator: (v) => (v == null || v.isEmpty)
                 ? 'La contraseña es obligatoria'
                 : null,
@@ -127,21 +169,49 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
     );
 
     return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(espacio24),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: esEscritorio ? 400 : double.infinity,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [colorPrimarioSuave, colorFondoPagina],
+            begin: Alignment.topCenter,
+            end: Alignment.center,
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(espacio24),
+              // Entrada suave: aparece y sube un poco.
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: const Duration(milliseconds: 450),
+                curve: Curves.easeOutCubic,
+                builder: (context, t, hijo) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(0, 16 * (1 - t)),
+                    child: hijo,
+                  ),
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: esEscritorio ? 420 : double.infinity,
+                  ),
+                  child: esEscritorio
+                      ? Container(
+                          padding: const EdgeInsets.all(40),
+                          decoration: BoxDecoration(
+                            color: colorSuperficie,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: colorBorde),
+                            boxShadow: sombraFlotante,
+                          ),
+                          child: contenido,
+                        )
+                      : contenido,
+                ),
+              ),
             ),
-            child: esEscritorio
-                ? Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(espacio32),
-                      child: contenido,
-                    ),
-                  )
-                : contenido,
           ),
         ),
       ),
