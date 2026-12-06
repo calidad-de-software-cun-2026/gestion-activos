@@ -1,7 +1,8 @@
-// Inicio del técnico (Android): tickets y mantenimientos. Capa: features/tecnico (RF-07, RF-09).
+// Inicio del técnico (Android y Windows): tickets y mantenimientos. Capa: features/tecnico (RF-07, RF-09).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../core/plataforma.dart';
 import '../../../shared/widgets/encabezado_inicio.dart';
 import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
@@ -44,7 +45,9 @@ class InicioTecnicoPantalla extends ConsumerWidget {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => context.push('/tecnico/escanear'),
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: Icon(
+            esPlataformaEscritorio() ? Icons.search : Icons.qr_code_scanner,
+          ),
           label: const Text('Registrar mantenimiento'),
         ),
       ),

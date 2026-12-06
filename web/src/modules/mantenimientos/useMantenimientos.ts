@@ -31,6 +31,7 @@ export function useRegistrarMantenimiento() {
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ['historial', vars.equipo_id] });
       qc.invalidateQueries({ queryKey: ['reportes'] });
+      qc.invalidateQueries({ queryKey: ['mis-mantenimientos'] });
     },
   });
 }
