@@ -4,7 +4,7 @@ Cada caso indica el requisito que verifica. La matriz que une requisitos y prueb
 Quien ejecuta la prueba llena "Resultado obtenido" y "Estado" (Pasó / Falló), con su nombre y la fecha.
 
 **Usuarios de prueba:**
-- `admin@prueba.local` (Ana Admin): web o Windows.
+- `admin@prueba.local` (Ana Admin): web, Windows o Android.
 - `tecnico@prueba.local` (Tomás Técnico) y `tecnico2@prueba.local` (Teresa Técnica): Android, Windows o web.
 - `empleado@prueba.local`: Android, Windows o web.
 
@@ -24,7 +24,7 @@ La contraseña la entrega el responsable de Supabase.
 | CP-01 | RF-01 | Ninguna. | 1. Abrir la web. 2. Entrar con el correo y la contraseña del admin. | Entra a "Inicio" con el saludo, las tarjetas de tickets y el dashboard. El menú muestra Inicio, Equipos, Usuarios y Tickets. | | |
 | CP-02 | RF-01 | Ninguna. | 1. En la web, escribir el correo del admin con una contraseña equivocada. 2. "Iniciar sesión". | Aparece "Correo o contraseña incorrectos" y se queda en el login. | | |
 | CP-03 | RF-01 | Ninguna. | 1. En la web, entrar con `tecnico@prueba.local`. 2. Escribir a mano `/usuarios` en la dirección. | Entra a "Mis tickets" con el menú del técnico (Mis tickets y Mantenimientos). Al abrir `/usuarios` vuelve a "Mis tickets": no ve páginas del admin. | | |
-| CP-04 | RF-01 | APK instalado. | 1. En Android entrar como empleado. 2. Cerrar sesión. 3. Entrar como admin. | El empleado ve "Mis equipos" y "Mis tickets". El admin ve "Sin acceso" en el celular: usa la web o Windows. | | |
+| CP-04 | RF-01 | APK instalado. | 1. En Android entrar como empleado. 2. Cerrar sesión. 3. Entrar como admin. | El empleado ve "Mis equipos" y "Mis tickets". El admin entra a "Inicio" con el menú abajo (Inicio, Equipos, Usuarios, Tickets). | | |
 
 ## Fase 2: usuarios y equipos
 
@@ -87,3 +87,10 @@ La contraseña la entrega el responsable de Supabase.
 |---|---|---|---|---|---|---|
 | CP-35 | RF-01, RF-05 | App de Windows instalada. Empleado con EQ-0001 asignado. | 1. Entrar como empleado. 2. "Reportar falla". 3. Escribir `impresora` y "Buscar". 4. Escribir `EQ-0001` y "Buscar". 5. Describir la falla y enviar. | Entra a "Mis equipos" (no "Sin acceso"). Con `impresora` aparece "Escribe un código como EQ-0001". Con EQ-0001 abre el formulario y el ticket queda "Abierto". | | |
 | CP-36 | RF-07, RF-09 | App de Windows. Técnico con un ticket asignado y una foto JPG en el computador. | 1. Entrar como técnico. 2. Abrir el ticket y "Elegir archivo". 3. "Registrar mantenimiento" desde el inicio y escribir `EQ-0003`. | No aparece el botón "Cámara". La foto se sube al ticket. El código abre el formulario de mantenimiento de EQ-0003. | | |
+
+## Administrador en el celular
+
+| ID | Requisito | Precondición | Pasos | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-37 | RF-01, RF-03 | APK instalado. Admin en el celular. | 1. Equipos → en EQ-0001 tocar "QR". 2. "Compartir QR". 3. Tocar la tarjeta de EQ-0001. 4. Botón "atrás" de Android dos veces. | Los equipos se ven como tarjetas, sin textos cortados. Se abre el menú de compartir con `EQ-0001.png`. El detalle abre y "atrás" vuelve a Equipos y luego a Inicio. | | |
+| CP-38 | RF-06, RF-08 | Admin en el celular. Un ticket "Abierto". | 1. Tickets → abrir el ticket. 2. "Asignar automáticamente". 3. Revisar el seguimiento al final. | Las acciones y los paneles se apilan sin salirse de la pantalla. El ticket pasa a "Asignado" y el seguimiento lo registra. | | |
