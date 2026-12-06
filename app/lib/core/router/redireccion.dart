@@ -28,11 +28,10 @@ String? calcularRedireccion({
     return enLogin ? null : '/login';
   }
 
-  // 3) Rol/plataforma incorrecta.
+  // 3) Rol/plataforma incorrecta: el admin solo usa escritorio (Windows).
+  //    El técnico y el empleado usan Android o Windows.
   final rol = perfil.rol;
-  final plataformaCorrecta =
-      (rol == Rol.admin && esEscritorio) ||
-      ((rol == Rol.tecnico || rol == Rol.empleado) && !esEscritorio);
+  final plataformaCorrecta = rol != Rol.admin || esEscritorio;
   if (!plataformaCorrecta) {
     return enSinAcceso ? null : '/sin-acceso';
   }

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../core/plataforma.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../data/fotos_repositorio.dart';
@@ -116,16 +117,23 @@ class _FotosTicketState extends ConsumerState<FotosTicket> {
                 else
                   Row(
                     children: [
-                      OutlinedButton.icon(
-                        onPressed: () => _elegir(ImageSource.camera),
-                        icon: const Icon(Icons.photo_camera_outlined),
-                        label: const Text('Cámara'),
-                      ),
-                      const SizedBox(width: espacio8),
+                      // En Windows no hay cámara: se elige un archivo del computador.
+                      if (!esPlataformaEscritorio()) ...[
+                        OutlinedButton.icon(
+                          onPressed: () => _elegir(ImageSource.camera),
+                          icon: const Icon(Icons.photo_camera_outlined),
+                          label: const Text('Cámara'),
+                        ),
+                        const SizedBox(width: espacio8),
+                      ],
                       OutlinedButton.icon(
                         onPressed: () => _elegir(ImageSource.gallery),
                         icon: const Icon(Icons.photo_library_outlined),
-                        label: const Text('Galería'),
+                        label: Text(
+                          esPlataformaEscritorio()
+                              ? 'Elegir archivo'
+                              : 'Galería',
+                        ),
                       ),
                     ],
                   ),

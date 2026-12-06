@@ -1,10 +1,11 @@
-// Inicio del empleado (Android): Mis equipos y Mis tickets. Capa: features/empleado (RF-05, RF-10).
+// Inicio del empleado (Android y Windows): Mis equipos y Mis tickets. Capa: features/empleado (RF-05, RF-10).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../core/plataforma.dart';
 import '../../../shared/widgets/encabezado_inicio.dart';
 import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
@@ -41,7 +42,9 @@ class InicioEmpleadoPantalla extends ConsumerWidget {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => context.push('/empleado/escanear'),
-          icon: const Icon(Icons.qr_code_scanner),
+          icon: Icon(
+            esPlataformaEscritorio() ? Icons.search : Icons.qr_code_scanner,
+          ),
           label: const Text('Reportar falla'),
         ),
       ),

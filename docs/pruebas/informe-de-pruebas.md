@@ -11,7 +11,7 @@ Se probaron las cuatro partes del sistema contra los requisitos de [requisitos.m
 | Base de datos | Supabase (PostgreSQL + RLS) | Permisos por rol, reglas de negocio, auditoría |
 | Backend | FastAPI (Python) | Usuarios, QR, asignación de tickets, reportes, asignación automática |
 | Web | React + Vite | Panel del administrador y, desde el navegador, la parte del técnico y del empleado |
-| App | Flutter | Android (técnico y empleado) y Windows (admin) |
+| App | Flutter | Android (técnico y empleado) y Windows (los 3 roles) |
 
 ## 2. Resultados
 
@@ -20,10 +20,10 @@ Se probaron las cuatro partes del sistema contra los requisitos de [requisitos.m
 | Base de datos (RLS) | SQL contra la BD real | 32 casos | 32 | 0 |
 | Backend | pytest | 40 | 40 | 0 |
 | Web | Vitest + Testing Library | 33 | 33 | 0 |
-| App | flutter test | 43 | 43 | 0 |
+| App | flutter test | 45 | 45 | 0 |
 | De extremo a extremo (Fase 4) | Script contra el backend y Supabase | 9 comprobaciones | 9 | 0 |
-| **Total automático** | | **157** | **157** | **0** |
-| Manual | [casos-de-prueba.md](casos-de-prueba.md) | 34 casos (CP-01 a CP-34) | Por ejecutar | — |
+| **Total automático** | | **159** | **159** | **0** |
+| Manual | [casos-de-prueba.md](casos-de-prueba.md) | 36 casos (CP-01 a CP-36) | Por ejecutar | — |
 
 Además, en cada cambio pasan sin errores:
 - `ruff` (backend).
@@ -64,7 +64,7 @@ Además, en cada cambio pasan sin errores:
 
 ## 5. Riesgos y pendientes
 
-- **Casos manuales:** CP-01 a CP-34 están escritos pero falta ejecutarlos y firmarlos. Lo hace el equipo y anota el resultado en la tabla.
+- **Casos manuales:** CP-01 a CP-36 están escritos pero falta ejecutarlos y firmarlos. Lo hace el equipo y anota el resultado en la tabla.
 - **Asignación automática (RF-12):** se prueba con dobles en el backend y con el script de extremo a extremo. No hay prueba automática en la web.
 - **Carga y rendimiento:** no se hicieron pruebas de carga. El proyecto usa los planes gratuitos de Supabase y Vercel.
 
@@ -86,6 +86,6 @@ cd app && flutter analyze && flutter test --coverage
 
 ## 7. Conclusión
 
-Las 157 pruebas automáticas pasan y todos los requisitos tienen pruebas asociadas (ver la [matriz de trazabilidad](matriz-trazabilidad.md)). Las reglas de seguridad están en la base de datos, así que se cumplen sin importar desde dónde llegue la petición: web, app o API.
+Las 159 pruebas automáticas pasan y todos los requisitos tienen pruebas asociadas (ver la [matriz de trazabilidad](matriz-trazabilidad.md)). Las reglas de seguridad están en la base de datos, así que se cumplen sin importar desde dónde llegue la petición: web, app o API.
 
-Para cerrar el proyecto falta que el equipo ejecute y firme los 34 casos manuales.
+Para cerrar el proyecto falta que el equipo ejecute y firme los 36 casos manuales.

@@ -24,9 +24,6 @@ class SinAccesoPantalla extends ConsumerWidget {
       if (perfil.rol == Rol.admin && !esEscritorio) {
         mensaje =
             'Esta cuenta de administrador debe usar la aplicación de escritorio.';
-      } else if (perfil.rol != Rol.admin && esEscritorio) {
-        mensaje =
-            'Esta aplicación es solo para administradores. Usa la app móvil.';
       }
     }
 

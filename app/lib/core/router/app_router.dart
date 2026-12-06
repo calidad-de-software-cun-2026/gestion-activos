@@ -1,6 +1,4 @@
 // Configuración de GoRouter de la app. Capa: core/router (RF-01).
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/presentation/inicio_admin_pantalla.dart';
@@ -21,12 +19,10 @@ import '../../features/tickets/presentation/empleado_ticket_detalle_pantalla.dar
 import '../../features/tickets/presentation/reportar_ticket_pantalla.dart';
 import '../../features/tickets/presentation/tecnico_ticket_detalle_pantalla.dart';
 import '../../features/usuarios/presentation/usuarios_pantalla.dart';
+import '../plataforma.dart';
 import 'redireccion.dart';
 
-bool esPlataformaEscritorio() {
-  if (kIsWeb) return false;
-  return Platform.isWindows || Platform.isLinux || Platform.isMacOS;
-}
+export '../plataforma.dart' show esPlataformaEscritorio;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notificador = ref.watch(sesionCambioProvider);
