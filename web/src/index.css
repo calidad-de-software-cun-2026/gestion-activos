@@ -22,6 +22,7 @@
 
   --color-primario: var(--primario);
   --color-primario-hover: var(--primario-hover);
+  --color-primario-suave: var(--primario-suave);
   --color-fondo-pagina: var(--fondo-pagina);
   --color-superficie: var(--superficie);
   --color-borde: var(--borde);
@@ -51,13 +52,80 @@
   box-sizing: border-box;
 }
 
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Inter con sus variantes más legibles: "a" de un piso, dígitos abiertos y "l" con cola. */
 body {
   margin: 0;
   font-family: var(--fuente);
   font-size: var(--tamano-base);
   font-weight: var(--peso-regular);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  line-height: 1.5;
   color: var(--texto);
   background: var(--fondo-pagina);
+}
+
+/* Títulos más firmes: un poco menos de espacio entre letras. */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* Los números grandes del dashboard no "bailan" al cambiar. */
+.tabular,
+[class*='text-[30px]'] {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Entrada suave de cada página. */
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.entrar {
+  animation: entrar 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Menú de pantallas pequeñas: se desliza de lado, sin barra de scroll y con bordes difuminados. */
+.menu-deslizable {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent
+  );
+}
+
+.menu-deslizable::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button,

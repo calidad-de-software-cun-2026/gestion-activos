@@ -9,6 +9,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { iniciarSesion } from './auth.api';
 import type { EstadoSesion } from './useSesion';
 import { Button } from '../../shared/ui/button';
+import { Boxes } from 'lucide-react';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
@@ -49,13 +50,14 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-fondo-pagina px-4">
-      <Card className="w-full max-w-[400px] p-8">
-        <div className="mb-6">
-          <h1 className="text-[20px] font-semibold text-texto" style={{ letterSpacing: '-0.01em' }}>
-            Gestión de Activos
-          </h1>
-          <p className="mt-1 text-[14px] text-texto-secundario">Panel del administrador</p>
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-primario-suave to-fondo-pagina px-4">
+      <Card className="entrar w-full max-w-[420px] p-8 shadow-[0_8px_24px_rgba(17,24,39,0.08)] sm:p-10">
+        <div className="mb-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-primario to-primario-hover text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]">
+            <Boxes size={24} aria-hidden />
+          </div>
+          <h1 className="mt-6 text-[26px] font-semibold text-texto">Gestión de Activos</h1>
+          <p className="mt-2 text-[14px] text-texto-secundario">Panel del administrador</p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>

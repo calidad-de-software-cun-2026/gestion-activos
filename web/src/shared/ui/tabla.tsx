@@ -29,7 +29,7 @@ export function TablaDatos<T>({
             {columnas.map((c) => (
               <th
                 key={c.clave}
-                className={`px-3 py-3 font-medium ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
+                className={`whitespace-nowrap px-3 py-3 font-medium ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
               >
                 {c.encabezado}
               </th>
@@ -45,7 +45,7 @@ export function TablaDatos<T>({
               {columnas.map((c) => (
                 <td
                   key={c.clave}
-                  className={`px-3 py-3 text-texto ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
+                  className={`whitespace-nowrap px-3 py-3 text-texto ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
                 >
                   {c.renderizar(fila)}
                 </td>
