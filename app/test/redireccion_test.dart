@@ -74,7 +74,7 @@ void main() {
       );
     });
 
-    test('tecnico en escritorio va a sin-acceso', () {
+    test('tecnico en escritorio (Windows) va a /tecnico', () {
       expect(
         calcularRedireccion(
           perfil: perfil('tecnico'),
@@ -82,16 +82,28 @@ void main() {
           ubicacion: '/login',
           esEscritorio: true,
         ),
-        '/sin-acceso',
+        '/tecnico',
       );
     });
 
-    test('empleado en escritorio va a sin-acceso', () {
+    test('empleado en escritorio (Windows) va a /empleado', () {
       expect(
         calcularRedireccion(
           perfil: perfil('empleado'),
           sesionActiva: true,
           ubicacion: '/login',
+          esEscritorio: true,
+        ),
+        '/empleado',
+      );
+    });
+
+    test('empleado en escritorio no puede entrar a rutas del admin', () {
+      expect(
+        calcularRedireccion(
+          perfil: perfil('empleado'),
+          sesionActiva: true,
+          ubicacion: '/admin/usuarios',
           esEscritorio: true,
         ),
         '/sin-acceso',

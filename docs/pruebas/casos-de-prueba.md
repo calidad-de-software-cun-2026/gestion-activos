@@ -5,8 +5,8 @@ Quien ejecuta la prueba llena "Resultado obtenido" y "Estado" (Pasó / Falló), 
 
 **Usuarios de prueba:**
 - `admin@prueba.local` (Ana Admin): web o Windows.
-- `tecnico@prueba.local` (Tomás Técnico) y `tecnico2@prueba.local` (Teresa Técnica): Android.
-- `empleado@prueba.local`: Android.
+- `tecnico@prueba.local` (Tomás Técnico) y `tecnico2@prueba.local` (Teresa Técnica): Android, Windows o web.
+- `empleado@prueba.local`: Android, Windows o web.
 
 La contraseña la entrega el responsable de Supabase.
 
@@ -80,3 +80,10 @@ La contraseña la entrega el responsable de Supabase.
 | CP-32 | RF-07 | Técnico en la web con un ticket asignado. Una foto JPG en el computador. | 1. Mis tickets → abrir el ticket. 2. Escribir el diagnóstico y "Empezar atención". 3. "Agregar foto". 4. Escribir la solución, "Marcar resuelto" y confirmar. | El ticket pasa a "En proceso" y luego a "Resuelto". La foto aparece en el ticket y el admin la ve. Ya no se puede editar la atención. | | |
 | CP-33 | RF-05 | Empleado en la web con EQ-0001 asignado. | 1. Mis equipos → "Reportar falla" en EQ-0001. 2. Escribir "No sirve". 3. Completar la descripción a más de 10 caracteres, prioridad Alta y "Enviar reporte". | Con menos de 10 caracteres el botón sigue desactivado. Al enviar abre el detalle del ticket "Abierto" y el admin lo ve sin recargar. | | |
 | CP-34 | RF-09 | Técnico en la web. | 1. Mantenimientos → "Registrar mantenimiento". 2. Buscar `EQ-0003`, elegirlo, "Preventivo" y la fecha de hoy. 3. Guardar. | Aparece "Mantenimiento registrado" y queda en "Mis mantenimientos". Los equipos dados de baja no aparecen en la lista. | | |
+
+## Técnico y empleado en la app de Windows
+
+| ID | Requisito | Precondición | Pasos | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-35 | RF-01, RF-05 | App de Windows instalada. Empleado con EQ-0001 asignado. | 1. Entrar como empleado. 2. "Reportar falla". 3. Escribir `impresora` y "Buscar". 4. Escribir `EQ-0001` y "Buscar". 5. Describir la falla y enviar. | Entra a "Mis equipos" (no "Sin acceso"). Con `impresora` aparece "Escribe un código como EQ-0001". Con EQ-0001 abre el formulario y el ticket queda "Abierto". | | |
+| CP-36 | RF-07, RF-09 | App de Windows. Técnico con un ticket asignado y una foto JPG en el computador. | 1. Entrar como técnico. 2. Abrir el ticket y "Elegir archivo". 3. "Registrar mantenimiento" desde el inicio y escribir `EQ-0003`. | No aparece el botón "Cámara". La foto se sube al ticket. El código abre el formulario de mantenimiento de EQ-0003. | | |
