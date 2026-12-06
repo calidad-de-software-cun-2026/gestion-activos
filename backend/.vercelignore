@@ -10,3 +10,4 @@ requirements-dev.txt
 __pycache__
 # Solo configura ruff/pytest; si se sube, Vercel lo usa en vez de requirements.txt
 pyproject.toml
+.coverage
