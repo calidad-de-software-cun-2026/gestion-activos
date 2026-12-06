@@ -2,12 +2,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/widgets/encabezado_inicio.dart';
+import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../mantenimientos/presentation/pantallas_mantenimiento.dart';
 import '../../tickets/presentation/tickets_providers.dart';
 import '../../tickets/presentation/widgets_ticket.dart';
 
-/// Ruta `/tecnico`. Pestañas "Por atender", "Resueltos (30 días)" y "Mantenimientos".
+/// Ruta `/tecnico`. Pestañas "Por atender", "Resueltos" (30 días) y "Mantenimientos";
+/// se cambian tocando el menú o deslizando de lado.
 /// El botón flotante abre el escáner para registrar un mantenimiento.
 class InicioTecnicoPantalla extends ConsumerWidget {
   const InicioTecnicoPantalla({super.key});
@@ -18,25 +21,21 @@ class InicioTecnicoPantalla extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text('Hola, ${perfil?.nombre ?? ''}'),
-          actions: [
-            IconButton(
-              tooltip: 'Cerrar sesión',
-              onPressed: () =>
-                  ref.read(sesionControllerProvider.notifier).cerrarSesion(),
-              icon: const Icon(Icons.logout),
-            ),
-          ],
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Por atender'),
-              Tab(text: 'Resueltos (30 días)'),
-              Tab(text: 'Mantenimientos'),
+        appBar: barraDeInicio(
+          nombre: perfil?.nombre ?? '',
+          rol: 'Técnico',
+          alSalir: () =>
+              ref.read(sesionControllerProvider.notifier).cerrarSesion(),
+          bottom: const MenuPestanas(
+            pestanas: [
+              (icono: Icons.inbox_outlined, texto: 'Por atender'),
+              (icono: Icons.task_alt_rounded, texto: 'Resueltos'),
+              (icono: Icons.build_outlined, texto: 'Mantenimientos'),
             ],
           ),
         ),
         body: const TabBarView(
+          physics: BouncingScrollPhysics(),
           children: [
             _ListaTecnico(resueltos: false),
             _ListaTecnico(resueltos: true),
