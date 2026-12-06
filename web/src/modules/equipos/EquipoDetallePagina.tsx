@@ -64,7 +64,7 @@ export function EquipoDetallePagina() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link to="/equipos" className="text-[14px] text-texto-secundario hover:text-texto">
             ← Volver a equipos

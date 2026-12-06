@@ -9,6 +9,9 @@ const Color colorPrimario = Color(0xFF2563EB);
 /// Color primario hover. Usado en estados hover/pressed.
 const Color colorPrimarioHover = Color(0xFF1D4ED8);
 
+/// Tinte suave del primario. Usado en el menú activo y la pestaña elegida.
+const Color colorPrimarioSuave = Color(0xFFEFF6FF);
+
 /// Fondo de página. Usado en scaffolds.
 const Color colorFondoPagina = Color(0xFFF9FAFB);
 
@@ -68,8 +71,20 @@ const List<BoxShadow> sombraFlotante = [
   ),
 ];
 
+/// Sombra muy suave. Usada en tarjetas y en la barra de pestañas.
+const List<BoxShadow> sombraSuave = [
+  BoxShadow(
+    color: Color.fromRGBO(17, 24, 39, 0.04),
+    blurRadius: 8,
+    offset: Offset(0, 2),
+  ),
+];
+
 /// Duración de transición. Usada en animaciones cortas.
 const Duration transicion = Duration(milliseconds: 180);
+
+/// Duración del deslizamiento del menú de pestañas.
+const Duration transicionMenu = Duration(milliseconds: 280);
 
 // Tintes estado equipo (RF-03). Fuente: docs/diseno/tokens.md.
 const Color equipoDisponibleFondo = Color(0xFFF0FDF4);

@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/encabezado_inicio.dart';
+import 'menu_lateral_admin.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../reportes/presentation/dashboard_reportes.dart';
 import '../../tickets/domain/ticket.dart';
@@ -42,35 +44,43 @@ class LayoutAdminEscritorio extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const MarcaApp(),
                 const Padding(
-                  padding: EdgeInsets.all(espacio24),
+                  padding: EdgeInsets.fromLTRB(
+                    espacio24,
+                    espacio8,
+                    espacio24,
+                    espacio8,
+                  ),
                   child: Text(
-                    'Gestión de Activos',
+                    'MENÚ',
                     style: TextStyle(
-                      fontSize: tamano16,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: 0.8,
+                      color: colorTextoSecundario,
                     ),
                   ),
                 ),
-                _NavItem(
+                ItemMenuLateral(
                   icono: Icons.dashboard_outlined,
                   etiqueta: 'Inicio',
                   activo: indice == 0,
                   onTap: () => alSeleccionar(0),
                 ),
-                _NavItem(
+                ItemMenuLateral(
                   icono: Icons.computer_outlined,
                   etiqueta: 'Equipos',
                   activo: indice == 1,
                   onTap: () => alSeleccionar(1),
                 ),
-                _NavItem(
+                ItemMenuLateral(
                   icono: Icons.people_outline,
                   etiqueta: 'Usuarios',
                   activo: indice == 2,
                   onTap: () => alSeleccionar(2),
                 ),
-                _NavItem(
+                ItemMenuLateral(
                   icono: Icons.confirmation_number_outlined,
                   etiqueta: 'Tickets',
                   activo: indice == 3,
@@ -82,28 +92,54 @@ class LayoutAdminEscritorio extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.all(espacio16),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        perfil?.nombre ?? '',
-                        style: const TextStyle(
-                          fontSize: tamano14,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const Text(
-                        'Administrador',
-                        style: TextStyle(
-                          fontSize: tamano12,
-                          color: colorTextoSecundario,
-                        ),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 18,
+                            backgroundColor: colorPrimarioSuave,
+                            child: Text(
+                              iniciales(perfil?.nombre ?? ''),
+                              style: const TextStyle(
+                                color: colorPrimario,
+                                fontSize: tamano12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: espacio12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  perfil?.nombre ?? '',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: tamano14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const Text(
+                                  'Administrador',
+                                  style: TextStyle(
+                                    fontSize: tamano12,
+                                    color: colorTextoSecundario,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: espacio12),
                       OutlinedButton.icon(
                         onPressed: () => ref
                             .read(sesionControllerProvider.notifier)
                             .cerrarSesion(),
-                        icon: const Icon(Icons.logout, size: 16),
+                        icon: const Icon(Icons.logout_rounded, size: 16),
                         label: const Text('Cerrar sesión'),
                       ),
                     ],
@@ -119,76 +155,6 @@ class LayoutAdminEscritorio extends ConsumerWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  final IconData icono;
-  final String etiqueta;
-  final bool activo;
-  final VoidCallback onTap;
-  final int contador;
-  const _NavItem({
-    required this.icono,
-    required this.etiqueta,
-    required this.activo,
-    required this.onTap,
-    this.contador = 0,
-  });
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: espacio12, vertical: 2),
-    child: Material(
-      color: activo ? colorHoverFila : Colors.transparent,
-      borderRadius: BorderRadius.circular(radioControl),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(radioControl),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: espacio12,
-            vertical: 10,
-          ),
-          child: Row(
-            children: [
-              Icon(
-                icono,
-                size: 18,
-                color: activo ? colorTexto : colorTextoSecundario,
-              ),
-              const SizedBox(width: espacio12),
-              Text(
-                etiqueta,
-                style: TextStyle(
-                  fontSize: tamano14,
-                  color: activo ? colorTexto : colorTextoSecundario,
-                  fontWeight: activo ? FontWeight.w500 : FontWeight.w400,
-                ),
-              ),
-              if (contador > 0) ...[
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: espacio8),
-                  decoration: BoxDecoration(
-                    color: colorPrimario,
-                    borderRadius: BorderRadius.circular(radioPildora),
-                  ),
-                  child: Text(
-                    '$contador',
-                    semanticsLabel: '$contador tickets sin asignar',
-                    style: const TextStyle(
-                      fontSize: tamano12,
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Inicio admin con el dashboard de reportes (RF-11). Usado en /admin.
 class InicioAdminPantalla extends ConsumerWidget {
   const InicioAdminPantalla({super.key});
@@ -202,29 +168,11 @@ class InicioAdminPantalla extends ConsumerWidget {
         children: [
           Text(
             'Hola, ${perfil?.nombre ?? ''}',
-            style: const TextStyle(
-              fontSize: tamano24,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
-          const SizedBox(height: espacio8),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: espacio12,
-              vertical: espacio4,
-            ),
-            decoration: BoxDecoration(
-              color: colorPrimario.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(radioPildora),
-            ),
-            child: const Text(
-              'Administrador',
-              style: TextStyle(color: colorPrimario, fontSize: tamano12),
-            ),
-          ),
-          const SizedBox(height: espacio24),
+          const SizedBox(height: espacio4),
           const Text(
-            'Usa el menú lateral para gestionar equipos, usuarios y tickets.',
+            'Este es el resumen de tickets, equipos y mantenimientos.',
             style: TextStyle(color: colorTextoSecundario),
           ),
           const SizedBox(height: espacio32),

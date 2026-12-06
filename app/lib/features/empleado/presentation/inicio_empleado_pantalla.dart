@@ -5,58 +5,45 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../shared/widgets/encabezado_inicio.dart';
+import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../equipos/domain/equipo.dart';
 import '../../tickets/presentation/tickets_providers.dart';
 import '../../tickets/presentation/widgets_ticket.dart';
 
-/// Ruta `/empleado`. El FAB "Reportar falla" abre el escáner.
-class InicioEmpleadoPantalla extends ConsumerStatefulWidget {
+/// Ruta `/empleado`. Pestañas "Mis equipos" y "Mis tickets" (tocando o deslizando de lado).
+/// El FAB "Reportar falla" abre el escáner.
+class InicioEmpleadoPantalla extends ConsumerWidget {
   const InicioEmpleadoPantalla({super.key});
 
   @override
-  ConsumerState<InicioEmpleadoPantalla> createState() =>
-      _InicioEmpleadoPantallaState();
-}
-
-class _InicioEmpleadoPantallaState
-    extends ConsumerState<InicioEmpleadoPantalla> {
-  int _indice = 0;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text('Hola, ${perfil?.nombre ?? ''}'),
-        actions: [
-          IconButton(
-            tooltip: 'Cerrar sesión',
-            onPressed: () =>
-                ref.read(sesionControllerProvider.notifier).cerrarSesion(),
-            icon: const Icon(Icons.logout),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: barraDeInicio(
+          nombre: perfil?.nombre ?? '',
+          rol: 'Empleado',
+          alSalir: () =>
+              ref.read(sesionControllerProvider.notifier).cerrarSesion(),
+          bottom: const MenuPestanas(
+            pestanas: [
+              (icono: Icons.computer_outlined, texto: 'Mis equipos'),
+              (icono: Icons.confirmation_number_outlined, texto: 'Mis tickets'),
+            ],
           ),
-        ],
-      ),
-      body: _indice == 0 ? const _MisEquipos() : const _MisTickets(),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _indice,
-        onDestinationSelected: (i) => setState(() => _indice = i),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.computer_outlined),
-            label: 'Mis equipos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.confirmation_number_outlined),
-            label: 'Mis tickets',
-          ),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/empleado/escanear'),
-        icon: const Icon(Icons.qr_code_scanner),
-        label: const Text('Reportar falla'),
+        ),
+        body: const TabBarView(
+          physics: BouncingScrollPhysics(),
+          children: [_MisEquipos(), _MisTickets()],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: () => context.push('/empleado/escanear'),
+          icon: const Icon(Icons.qr_code_scanner),
+          label: const Text('Reportar falla'),
+        ),
       ),
     );
   }
