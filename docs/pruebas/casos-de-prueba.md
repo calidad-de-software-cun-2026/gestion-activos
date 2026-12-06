@@ -11,7 +11,7 @@ Quien ejecuta la prueba llena "Resultado obtenido" y "Estado" (Pasó / Falló), 
 La contraseña la entrega el responsable de Supabase.
 
 **Dónde se prueba:**
-- Web: https://gestion-activos-dun.vercel.app
+- Web: https://gestion-activos-dun.vercel.app (los 3 roles)
 - Windows: release `ultima-windows` en GitHub.
 - Android: el APK de la última versión.
 
@@ -23,7 +23,7 @@ La contraseña la entrega el responsable de Supabase.
 |---|---|---|---|---|---|---|
 | CP-01 | RF-01 | Ninguna. | 1. Abrir la web. 2. Entrar con el correo y la contraseña del admin. | Entra a "Inicio" con el saludo, las tarjetas de tickets y el dashboard. El menú muestra Inicio, Equipos, Usuarios y Tickets. | | |
 | CP-02 | RF-01 | Ninguna. | 1. En la web, escribir el correo del admin con una contraseña equivocada. 2. "Iniciar sesión". | Aparece "Correo o contraseña incorrectos" y se queda en el login. | | |
-| CP-03 | RF-01 | Ninguna. | 1. En la web, entrar con `tecnico@prueba.local`. | Aparece "Sin acceso": la web es solo para el admin. | | |
+| CP-03 | RF-01 | Ninguna. | 1. En la web, entrar con `tecnico@prueba.local`. 2. Escribir a mano `/usuarios` en la dirección. | Entra a "Mis tickets" con el menú del técnico (Mis tickets y Mantenimientos). Al abrir `/usuarios` vuelve a "Mis tickets": no ve páginas del admin. | | |
 | CP-04 | RF-01 | APK instalado. | 1. En Android entrar como empleado. 2. Cerrar sesión. 3. Entrar como admin. | El empleado ve "Mis equipos" y "Mis tickets". El admin ve "Sin acceso" en el celular: usa la web o Windows. | | |
 
 ## Fase 2: usuarios y equipos
@@ -72,3 +72,11 @@ La contraseña la entrega el responsable de Supabase.
 |---|---|---|---|---|---|---|
 | CP-30 | RNF-USA-01 | Técnico en un celular angosto (5 a 6 pulgadas). | 1. Mirar el menú de pestañas. 2. Deslizar el contenido a la izquierda dos veces. 3. Tocar "Por atender". | Las 3 pestañas se leen completas, sin letras montadas. El menú se corre de lado y la píldora azul sigue a la pestaña elegida. El botón flotante no tapa la última fila. | | |
 | CP-31 | RNF-USA-01 | Admin en la web desde un celular o una ventana angosta. | 1. Abrir Inicio. 2. Deslizar el menú de arriba. 3. Tocar "Tickets". 4. Mover la tabla de lado. | Arriba aparece un menú de píldoras que se desliza y centra la opción activa. La página entra con una animación suave. La tabla se desplaza de lado y cada código queda en una sola línea. | | |
+
+## Web para técnico y empleado
+
+| ID | Requisito | Precondición | Pasos | Resultado esperado | Resultado obtenido | Estado |
+|---|---|---|---|---|---|---|
+| CP-32 | RF-07 | Técnico en la web con un ticket asignado. Una foto JPG en el computador. | 1. Mis tickets → abrir el ticket. 2. Escribir el diagnóstico y "Empezar atención". 3. "Agregar foto". 4. Escribir la solución, "Marcar resuelto" y confirmar. | El ticket pasa a "En proceso" y luego a "Resuelto". La foto aparece en el ticket y el admin la ve. Ya no se puede editar la atención. | | |
+| CP-33 | RF-05 | Empleado en la web con EQ-0001 asignado. | 1. Mis equipos → "Reportar falla" en EQ-0001. 2. Escribir "No sirve". 3. Completar la descripción a más de 10 caracteres, prioridad Alta y "Enviar reporte". | Con menos de 10 caracteres el botón sigue desactivado. Al enviar abre el detalle del ticket "Abierto" y el admin lo ve sin recargar. | | |
+| CP-34 | RF-09 | Técnico en la web. | 1. Mantenimientos → "Registrar mantenimiento". 2. Buscar `EQ-0003`, elegirlo, "Preventivo" y la fecha de hoy. 3. Guardar. | Aparece "Mantenimiento registrado" y queda en "Mis mantenimientos". Los equipos dados de baja no aparecen en la lista. | | |

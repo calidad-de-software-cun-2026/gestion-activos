@@ -24,14 +24,14 @@ describe('Layout del admin', () => {
   });
 
   it('muestra los dos menús, marca la página activa y cuenta los tickets sin técnico', async () => {
-    const { LayoutAdmin } = await import('../shared/layout/LayoutAdmin');
+    const { LayoutPrincipal } = await import('../shared/layout/LayoutPrincipal');
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/tickets']}>
           <Routes>
             <Route
               element={
-                <LayoutAdmin
+                <LayoutPrincipal
                   perfil={{ id: 'a', nombre: 'Ana Admin', rol: 'admin', activo: true } as never}
                 />
               }

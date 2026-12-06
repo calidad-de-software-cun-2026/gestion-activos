@@ -3,6 +3,7 @@
 
 import { Navigate, Outlet } from 'react-router-dom';
 import type { EstadoSesion } from '../modules/auth/useSesion';
+import { inicioDeRol } from './rutasPorRol';
 
 /** Protege rutas según sesión, perfil y rol. Usada por definición de rutas (RF-01). */
 export function RutaProtegida({
@@ -24,8 +25,9 @@ export function RutaProtegida({
     return <Navigate to="/login" replace state={{ error: estado.error }} />;
   }
 
+  // Cada rol tiene su propia parte de la web: si abre una ruta ajena, va a su inicio.
   if (rolesPermitidos && !rolesPermitidos.includes(estado.perfil.rol)) {
-    return <Navigate to="/sin-acceso" replace />;
+    return <Navigate to={inicioDeRol(estado.perfil.rol)} replace />;
   }
 
   return <Outlet />;
