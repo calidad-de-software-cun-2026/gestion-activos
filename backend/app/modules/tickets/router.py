@@ -24,6 +24,16 @@ def asignar_ticket(
     )
 
 
+@router.post("/{ticket_id}/asignar-auto")
+def asignar_automatico(
+    ticket_id: UUID,
+    admin=Depends(requiere_rol("admin")),
+    supabase_admin=Depends(obtener_supabase_admin),
+):
+    """Asigna automáticamente un ticket abierto sin técnico (RF-12)."""
+    return service.asignar_automatico(supabase_admin, str(ticket_id), admin["id"])
+
+
 @router.get("/carga-tecnicos")
 def listar_carga_tecnicos(
     _admin=Depends(requiere_rol("admin")),

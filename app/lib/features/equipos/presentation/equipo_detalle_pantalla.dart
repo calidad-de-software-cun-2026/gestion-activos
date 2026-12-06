@@ -1,4 +1,4 @@
-// Detalle de un equipo en escritorio. Capa: features/equipos/presentation (RF-03).
+// Detalle de un equipo en escritorio. Capa: features/equipos/presentation (RF-03, RF-09, RF-10).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +7,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../mantenimientos/presentation/formulario_mantenimiento.dart';
+import '../../mantenimientos/presentation/historial_equipo.dart';
+import '../../mantenimientos/presentation/mantenimientos_providers.dart';
 import '../domain/equipo.dart';
 import 'equipos_admin_pantalla.dart';
 
@@ -94,14 +97,8 @@ class EquipoDetallePantalla extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: espacio24),
-              const _Tarjeta(
-                titulo: 'Historial',
-                child: Text(
-                  'Próximamente (Fase 4)',
-                  style: TextStyle(color: colorTextoSecundario),
-                ),
-              ),
+              const SizedBox(height: espacio32),
+              _SeccionHistorial(equipo: e),
             ],
           ),
         ),
@@ -169,6 +166,125 @@ class _Dato extends StatelessWidget {
             child: Text(
               (valor == null || valor!.isEmpty) ? '—' : valor!,
               style: const TextStyle(fontSize: tamano14, color: colorTexto),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Historial con registrar, editar y eliminar mantenimientos (solo admin, en escritorio).
+class _SeccionHistorial extends ConsumerWidget {
+  final Equipo equipo;
+  const _SeccionHistorial({required this.equipo});
+
+  Future<void> _editar(BuildContext context, WidgetRef ref, String id) async {
+    try {
+      final m = await ref.read(mantenimientosRepoProvider).obtener(id);
+      if (context.mounted) {
+        await mostrarDialogoMantenimiento(
+          context,
+          equipoId: equipo.id,
+          mantenimiento: m,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+      }
+    }
+  }
+
+  Future<void> _eliminar(BuildContext context, WidgetRef ref, String id) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Eliminar mantenimiento'),
+        content: const Text('El registro se borra del historial del equipo.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: colorError),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    final mensajero = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(mantenimientosRepoProvider).eliminar(id);
+      ref.invalidate(historialEquipoProvider(equipo.id));
+      mensajero.showSnackBar(
+        const SnackBar(content: Text('Mantenimiento eliminado')),
+      );
+    } catch (e) {
+      mensajero.showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final deBaja = equipo.estado == EstadoEquipo.dadoDeBaja;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 760),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Text(
+                'Historial',
+                style: TextStyle(
+                  fontSize: tamano20,
+                  fontWeight: FontWeight.w600,
+                  color: colorTexto,
+                ),
+              ),
+              const Spacer(),
+              Tooltip(
+                message: deBaja
+                    ? 'No se registran mantenimientos de equipos dados de baja'
+                    : '',
+                child: FilledButton.icon(
+                  onPressed: deBaja
+                      ? null
+                      : () => mostrarDialogoMantenimiento(
+                          context,
+                          equipoId: equipo.id,
+                        ),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Registrar mantenimiento'),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: espacio16),
+          HistorialEquipo(
+            equipoId: equipo.id,
+            alTocarTicket: (id) => context.go('/admin/tickets/$id'),
+            accionesMantenimiento: (ev) => Padding(
+              padding: const EdgeInsets.only(top: espacio8),
+              child: Row(
+                children: [
+                  TextButton(
+                    onPressed: () => _editar(context, ref, ev.referencia),
+                    child: const Text('Editar'),
+                  ),
+                  TextButton(
+                    style: TextButton.styleFrom(foregroundColor: colorError),
+                    onPressed: () => _eliminar(context, ref, ev.referencia),
+                    child: const Text('Eliminar'),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

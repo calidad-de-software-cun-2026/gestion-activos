@@ -1,6 +1,7 @@
 // Detalle y atención del técnico. Capa: features/tickets/presentation (RF-07).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../domain/ticket.dart';
@@ -34,6 +35,27 @@ class TecnicoTicketDetallePantalla extends ConsumerWidget {
             padding: const EdgeInsets.all(espacio16),
             children: [
               ResumenReporte(ticket: t),
+              const SizedBox(height: espacio8),
+              Wrap(
+                spacing: espacio8,
+                runSpacing: espacio8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(
+                      '/tecnico/equipos/${t.equipoId}/historial',
+                    ),
+                    icon: const Icon(Icons.history, size: 18),
+                    label: const Text('Historial del equipo'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push(
+                      '/tecnico/equipos/${t.equipoId}/mantenimiento?tipo=correctivo',
+                    ),
+                    icon: const Icon(Icons.build_outlined, size: 18),
+                    label: const Text('Registrar mantenimiento'),
+                  ),
+                ],
+              ),
               const SizedBox(height: espacio12),
               // key: al cambiar el estado se reconstruye con los datos guardados.
               if (activo)

@@ -35,6 +35,13 @@ class AppGestionActivos extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: construirTema(esEscritorio: esEscritorio),
       routerConfig: router,
+      // Android 15+ dibuja la app detrás de la barra de navegación del sistema.
+      // Se reserva ese espacio abajo y a los lados para todas las pantallas y diálogos;
+      // arriba lo resuelve cada AppBar.
+      builder: (context, child) => ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(top: false, child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

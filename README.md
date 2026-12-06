@@ -37,7 +37,8 @@ gestion-activos/
 │   │   ├── 0005_tickets_reglas.sql
 │   │   ├── 0006_fotos_conteo.sql
 │   │   ├── 0007_permisos_roles.sql
-│   │   └── 0008_tickets_descripcion.sql
+│   │   ├── 0008_tickets_descripcion.sql
+│   │   └── 0009_mantenimientos_historial_reportes.sql
 │   ├── tests/
 │   │   └── rls_pruebas.sql
 │   └── seed.sql
@@ -125,11 +126,12 @@ Aplicar en orden sobre una base de datos vacía:
 6. `supabase/migrations/0006_fotos_conteo.sql` — corrige la recursión de RLS al contar las fotos de un ticket.
 7. `supabase/migrations/0007_permisos_roles.sql` — permisos explícitos de tabla para el backend (service_role); los proyectos nuevos de Supabase no los dan solos.
 8. `supabase/migrations/0008_tickets_descripcion.sql` — la descripción de un ticket tiene entre 10 y 1000 caracteres.
-9. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
+9. `supabase/migrations/0009_mantenimientos_historial_reportes.sql` — reglas de mantenimientos, historial de un equipo y resumen para el dashboard.
+10. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
 
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
-10. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+11. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
 ## Despliegue
 
 | Parte | Dónde | URL |
