@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../../mantenimientos/presentation/formulario_mantenimiento.dart';
 import '../../mantenimientos/presentation/historial_equipo.dart';
 import '../../mantenimientos/presentation/mantenimientos_providers.dart';
@@ -26,7 +27,7 @@ class EquipoDetallePantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final equipo = ref.watch(equipoDetalleProvider(equipoId));
     return Padding(
-      padding: const EdgeInsets.all(espacio24),
+      padding: margenPantalla(context),
       child: equipo.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(
@@ -90,7 +91,7 @@ class EquipoDetallePantalla extends ConsumerWidget {
                         const SizedBox(height: espacio8),
                         FilledButton(
                           onPressed: () => guardarQrPng(context, ref, e),
-                          child: const Text('Guardar PNG'),
+                          child: Text(textoGuardarQr),
                         ),
                       ],
                     ),
@@ -238,7 +239,11 @@ class _SeccionHistorial extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: espacio16,
+            runSpacing: espacio8,
             children: [
               const Text(
                 'Historial',
@@ -248,7 +253,6 @@ class _SeccionHistorial extends ConsumerWidget {
                   color: colorTexto,
                 ),
               ),
-              const Spacer(),
               Tooltip(
                 message: deBaja
                     ? 'No se registran mantenimientos de equipos dados de baja'
