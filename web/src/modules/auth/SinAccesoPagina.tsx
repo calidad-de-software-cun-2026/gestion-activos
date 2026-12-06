@@ -7,7 +7,7 @@ import type { EstadoSesion } from './useSesion';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 
-/** Informa falta de acceso y permite cerrar sesión. Usada por usuarios no admin (RF-01). */
+/** Informa falta de acceso y permite cerrar sesión. Usada cuando el perfil no se puede cargar (RF-01). */
 export function SinAccesoPagina({ estado }: { estado: EstadoSesion }) {
   const navigate = useNavigate();
 
@@ -16,7 +16,7 @@ export function SinAccesoPagina({ estado }: { estado: EstadoSesion }) {
     navigate('/login', { replace: true });
   };
 
-  const mensaje = estado.error ?? 'Esta aplicación es solo para administradores. Usa la app móvil.';
+  const mensaje = estado.error ?? 'Tu cuenta no tiene acceso a esta página.';
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-fondo-pagina px-4">

@@ -8,7 +8,7 @@ Sistema para registrar activos, asignarlos, gestionar tickets de soporte con fot
 |---|---|---|
 | Base de datos, auth y archivos | Supabase (PostgreSQL, Auth, Storage, RLS) | `supabase/` |
 | Backend | Python 3.12 + FastAPI | `backend/` |
-| Web (administrador) | React 18 + Vite + TypeScript | `web/` |
+| Web (admin, técnico y empleado) | React 18 + Vite + TypeScript | `web/` |
 | Móvil (empleado y técnico) | Flutter 3 (Android) | `app/` |
 | Escritorio (administrador) | Flutter 3 (Windows), misma app | `app/` |
 

@@ -1,43 +1,90 @@
-// Layout principal del panel admin. Capa: shared/layout (RF-01).
+// Layout de la web para los tres roles. Capa: shared/layout (RF-01).
 // Pantalla grande: menú lateral fijo. Pantalla pequeña: barra arriba con un menú que se
 // desliza de lado; la opción activa se centra sola con una animación suave.
+// Cada rol ve su propio menú; las páginas leen el perfil con usePerfil().
 import { useEffect, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Laptop, Users, Ticket, LogOut } from 'lucide-react';
+import {
+  ClipboardList,
+  LayoutDashboard,
+  Laptop,
+  LogOut,
+  MessageSquareWarning,
+  Ticket,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
 import { cerrarSesion } from '../../modules/auth/auth.api';
-import type { Perfil } from '../../modules/auth/auth.api';
+import type { Perfil, Rol } from '../../modules/auth/auth.api';
+import type { Ticket as TicketDatos } from '../../modules/tickets/tickets.api';
 import { Button } from '../ui/button';
 import { useTickets } from '../../modules/tickets/useTickets';
 import { Avatar, Marca } from './marca';
 
 const NOMBRE_ROL = { admin: 'Administrador', tecnico: 'Técnico', empleado: 'Empleado' } as const;
-const enlaces = [
-  { to: '/', etiqueta: 'Inicio', icono: LayoutDashboard },
-  { to: '/equipos', etiqueta: 'Equipos', icono: Laptop },
-  { to: '/usuarios', etiqueta: 'Usuarios', icono: Users },
-  { to: '/tickets', etiqueta: 'Tickets', icono: Ticket },
-];
+interface Enlace {
+  to: string;
+  etiqueta: string;
+  icono: LucideIcon;
+  /** Solo el inicio del admin ("/") se marca únicamente con la ruta exacta. */
+  exacto?: boolean;
+  /** Número que se muestra al lado (pendientes de ese rol). */
+  contar?: (tickets: TicketDatos[]) => number;
+  etiquetaContador?: string;
+}
 
-function Contador({ valor }: { valor: number }) {
+const ENLACES: Record<Rol, Enlace[]> = {
+  admin: [
+    { to: '/', etiqueta: 'Inicio', icono: LayoutDashboard, exacto: true },
+    { to: '/equipos', etiqueta: 'Equipos', icono: Laptop },
+    { to: '/usuarios', etiqueta: 'Usuarios', icono: Users },
+    {
+      to: '/tickets',
+      etiqueta: 'Tickets',
+      icono: Ticket,
+      // Tickets abiertos sin técnico: lo primero que el admin debe atender.
+      contar: (t) => t.filter((x) => x.estado === 'abierto' && !x.tecnico_id).length,
+      etiquetaContador: 'tickets sin asignar',
+    },
+  ],
+  tecnico: [
+    {
+      to: '/tecnico/tickets',
+      etiqueta: 'Mis tickets',
+      icono: ClipboardList,
+      contar: (t) => t.filter((x) => x.estado === 'asignado' || x.estado === 'en_proceso').length,
+      etiquetaContador: 'tickets por atender',
+    },
+    { to: '/tecnico/mantenimientos', etiqueta: 'Mantenimientos', icono: Wrench },
+  ],
+  empleado: [
+    { to: '/empleado/equipos', etiqueta: 'Mis equipos', icono: Laptop },
+    { to: '/empleado/tickets', etiqueta: 'Mis tickets', icono: Ticket },
+    { to: '/empleado/reportar', etiqueta: 'Reportar falla', icono: MessageSquareWarning },
+  ],
+};
+
+function Contador({ valor, etiqueta }: { valor: number; etiqueta?: string }) {
   if (valor <= 0) return null;
   return (
     <span
       className="ml-auto rounded-full bg-primario px-2 text-[12px] font-semibold text-white"
-      aria-label={`${valor} tickets sin asignar`}
+      aria-label={`${valor} ${etiqueta ?? ''}`.trim()}
     >
       {valor}
     </span>
   );
 }
 
-/** Estructura visual del panel admin. Usada por rutas protegidas. */
-export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
+/** Estructura visual de la web. Usada por las rutas protegidas de cada rol. */
+export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const menuMovil = useRef<HTMLElement>(null);
-  // Tickets abiertos sin técnico: lo primero que el admin debe atender (se actualiza por Realtime).
+  // La BD solo devuelve los tickets que este rol puede ver (se actualiza por Realtime).
   const { data: tickets = [] } = useTickets();
-  const sinAsignar = tickets.filter((t) => t.estado === 'abierto' && !t.tecnico_id).length;
+  const enlaces = ENLACES[perfil.rol];
 
   // En el menú deslizable, trae a la vista la opción activa.
   useEffect(() => {
@@ -60,11 +107,11 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
           Menú
         </div>
         <nav aria-label="Menú principal" className="space-y-1 px-3">
-          {enlaces.map(({ to, etiqueta, icono: Icono }) => (
+          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, contar, etiquetaContador }) => (
             <NavLink
               key={to}
               to={to}
-              end={to === '/'}
+              end={exacto}
               className={({ isActive }) =>
                 `group relative flex items-center gap-3 rounded-control px-3 py-2.5 text-[14px] transition-colors duration-200 ease-out ${isActive ? 'bg-primario-suave font-semibold text-primario' : 'font-medium text-texto hover:bg-hover-fila'}`
               }
@@ -82,7 +129,7 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
                     }
                   />
                   <span>{etiqueta}</span>
-                  {to === '/tickets' ? <Contador valor={sinAsignar} /> : null}
+                  {contar ? <Contador valor={contar(tickets)} etiqueta={etiquetaContador} /> : null}
                 </>
               )}
             </NavLink>
@@ -122,18 +169,18 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
           aria-label="Menú principal"
           className="menu-deslizable flex snap-x gap-2 overflow-x-auto scroll-smooth px-4 pb-3"
         >
-          {enlaces.map(({ to, etiqueta, icono: Icono }) => (
+          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, contar, etiquetaContador }) => (
             <NavLink
               key={to}
               to={to}
-              end={to === '/'}
+              end={exacto}
               className={({ isActive }) =>
                 `flex shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-[14px] transition-all duration-300 ease-out ${isActive ? 'border-primario/20 bg-primario-suave font-semibold text-primario' : 'border-borde bg-superficie font-medium text-texto-secundario hover:text-texto'}`
               }
             >
               <Icono size={16} />
               <span>{etiqueta}</span>
-              {to === '/tickets' ? <Contador valor={sinAsignar} /> : null}
+              {contar ? <Contador valor={contar(tickets)} etiqueta={etiquetaContador} /> : null}
             </NavLink>
           ))}
         </nav>
@@ -141,7 +188,7 @@ export function LayoutAdmin({ perfil }: { perfil: Perfil }) {
 
       <main className="px-4 py-6 sm:px-6 lg:ml-[256px] lg:px-10 lg:py-8">
         <div key={pathname} className="entrar mx-auto max-w-[1280px]">
-          <Outlet />
+          <Outlet context={perfil} />
         </div>
       </main>
     </div>

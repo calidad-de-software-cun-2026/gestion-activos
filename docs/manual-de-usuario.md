@@ -7,10 +7,10 @@ Gestión de Activos sirve para llevar el inventario de equipos de una organizaci
 | Rol | Dispositivo | Para qué |
 |---|---|---|
 | **Administrador** | Web (https://gestion-activos-dun.vercel.app) o app de Windows | Gestiona usuarios y equipos, asigna tickets, cierra tickets y ve los reportes |
-| **Técnico** | App Android | Atiende los tickets que le asignan y registra mantenimientos |
-| **Empleado** | App Android | Ve sus equipos y reporta fallas escaneando el QR |
+| **Técnico** | App Android o la misma web | Atiende los tickets que le asignan y registra mantenimientos |
+| **Empleado** | App Android o la misma web | Ve sus equipos y reporta fallas escaneando el QR |
 
-Si alguien entra desde un dispositivo que no le corresponde, la app muestra "Sin acceso". Por ejemplo, un técnico en la web.
+En la web cada rol ve solo su menú. Si alguien abre una página que no es de su rol, la web lo devuelve a su inicio. La app de Windows es solo para el admin, y en el celular el admin ve "Sin acceso".
 
 ## Ciclo de vida de un ticket
 
@@ -107,9 +107,22 @@ Dos pestañas, que se cambian tocándolas o deslizando de lado:
 
 No se pueden reportar fallas de equipos dados de baja.
 
+## Técnico y empleado en la web
+
+En la web los técnicos y los empleados hacen lo mismo que en el celular, con el menú arriba (en pantallas pequeñas) o a la izquierda.
+
+- **Técnico:**
+  - **Mis tickets**, con las vistas "Por atender" y "Resueltos (30 días)". En el detalle escribe el diagnóstico y la solución y sube fotos desde el computador o el celular.
+  - **Mantenimientos**, donde ve los suyos y registra uno nuevo.
+- **Empleado:**
+  - **Mis equipos**, con "Reportar falla" e "Historial" en cada uno.
+  - **Mis tickets**, con las vistas "En curso" y "Cerrados".
+  - **Reportar falla**.
+- **Sin escáner:** en la web no hay escáner de QR. El equipo se elige de una lista; el técnico además puede buscarlo por código.
+
 ## Preguntas frecuentes
 
 - **"No hay conexión con el servidor".** Revisa el internet del dispositivo y vuelve a intentar.
-- **"Sin acceso".** Entraste desde un dispositivo que no corresponde a tu rol (ver la primera tabla).
+- **"Sin acceso".** Entraste desde un dispositivo que no corresponde a tu rol: por ejemplo, el admin en el celular o un técnico en la app de Windows. Usa la web.
 - **Olvidé mi contraseña.** El administrador la cambia desde Supabase.
 - **Me desactivaron.** El administrador puede activarte de nuevo en Usuarios.

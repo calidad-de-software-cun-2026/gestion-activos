@@ -57,7 +57,7 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
             <Boxes size={24} aria-hidden />
           </div>
           <h1 className="mt-6 text-[26px] font-semibold text-texto">Gestión de Activos</h1>
-          <p className="mt-2 text-[14px] text-texto-secundario">Panel del administrador</p>
+          <p className="mt-2 text-[14px] text-texto-secundario">Inventario de equipos y soporte técnico</p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>

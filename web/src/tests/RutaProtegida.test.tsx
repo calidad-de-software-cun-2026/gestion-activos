@@ -12,6 +12,7 @@ function renderConEstado(estado: EstadoSesion) {
       <Routes>
         <Route path="/login" element={<div>LOGIN</div>} />
         <Route path="/sin-acceso" element={<div>SIN_ACCESO</div>} />
+        <Route path="/tecnico/tickets" element={<div>INICIO_TECNICO</div>} />
         <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
           <Route path="/privada" element={<div>PRIVADA</div>} />
         </Route>
@@ -42,13 +43,13 @@ test('RF-01: perfil vacío redirige a login', () => {
   expect(screen.getByText('LOGIN')).toBeInTheDocument();
 });
 
-test('RF-01: rol no admin redirige a sin-acceso', () => {
+test('RF-01: un técnico en una ruta del admin va a su propio inicio', () => {
   renderConEstado({
     ...base,
     sesion: { user: { id: 'u1' } } as EstadoSesion['sesion'],
     perfil: { id: 'u1', nombre: 'T', rol: 'tecnico', activo: true },
   });
-  expect(screen.getByText('SIN_ACCESO')).toBeInTheDocument();
+  expect(screen.getByText('INICIO_TECNICO')).toBeInTheDocument();
 });
 
 test('RF-01: admin accede a ruta protegida', () => {

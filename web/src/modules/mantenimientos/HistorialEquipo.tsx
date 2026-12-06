@@ -15,12 +15,15 @@ interface HistorialEquipoProps {
   equipoId: string;
   esAdmin?: boolean;
   onEditarMantenimiento?: (refId: string) => void;
+  /** A dónde lleva tocar un ticket; null = no se abre (el técnico no abre tickets ajenos). */
+  rutaTicket?: ((ticketId: string) => string) | null;
 }
 
 export function HistorialEquipo({
   equipoId,
   esAdmin,
   onEditarMantenimiento,
+  rutaTicket = (id) => `/tickets/${id}`,
 }: HistorialEquipoProps) {
   const { data: historial = [], isLoading, error } = useHistorialEquipo(equipoId);
   const eliminarMantenimientoMut = useEliminarMantenimiento(equipoId);
@@ -56,7 +59,7 @@ export function HistorialEquipo({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-[18px] font-semibold text-texto">Historial del equipo</h2>
         <div className="flex gap-1 rounded-md bg-fondo p-1 border border-borde text-[13px]">
           <button
@@ -162,10 +165,10 @@ export function HistorialEquipo({
               </Card>
             );
 
-            return ev.origen === 'ticket' ? (
+            return ev.origen === 'ticket' && rutaTicket ? (
               <Link
                 key={`${ev.origen}-${ev.referencia}-${idx}`}
-                to={`/tickets/${ev.referencia}`}
+                to={rutaTicket(ev.referencia)}
                 className="block"
               >
                 {contenidoCard}
