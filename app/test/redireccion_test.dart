@@ -62,7 +62,7 @@ void main() {
       );
     });
 
-    test('admin en móvil va a sin-acceso', () {
+    test('admin en el celular va a /admin', () {
       expect(
         calcularRedireccion(
           perfil: perfil('admin'),
@@ -70,7 +70,19 @@ void main() {
           ubicacion: '/login',
           esEscritorio: false,
         ),
-        '/sin-acceso',
+        '/admin',
+      );
+    });
+
+    test('admin en el celular que quedó en sin-acceso vuelve a /admin', () {
+      expect(
+        calcularRedireccion(
+          perfil: perfil('admin'),
+          sesionActiva: true,
+          ubicacion: '/sin-acceso',
+          esEscritorio: false,
+        ),
+        '/admin',
       );
     });
 

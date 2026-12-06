@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/api/cliente_api.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../data/usuarios_repositorio.dart';
 import '../domain/usuario.dart';
@@ -24,7 +25,7 @@ class UsuariosPantalla extends ConsumerWidget {
     final usuarios = ref.watch(usuariosProvider);
     final miId = ref.watch(sesionControllerProvider).perfil?.id;
     return Padding(
-      padding: const EdgeInsets.all(espacio24),
+      padding: margenPantalla(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,8 +74,78 @@ class _Tabla extends ConsumerWidget {
   final List<Usuario> lista;
   final String? miId;
   const _Tabla({required this.lista, required this.miId});
+  List<Widget> _acciones(BuildContext context, WidgetRef ref, Usuario u) => [
+    TextButton(
+      onPressed: () => showDialog(
+        context: context,
+        builder: (_) => _DialogoUsuario(ref: ref, usuario: u),
+      ),
+      child: const Text('Editar'),
+    ),
+    if (u.id != miId)
+      TextButton(
+        onPressed: () => _toggle(context, ref, u),
+        child: Text(u.activo ? 'Desactivar' : 'Activar'),
+      ),
+  ];
+
+  Widget _estado(Usuario u) => Text(
+    u.activo ? 'Activo' : 'Inactivo',
+    style: TextStyle(
+      color: u.activo ? equipoDisponibleTexto : colorTextoSecundario,
+    ),
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (esAngosto(context)) {
+      return ListView.separated(
+        itemCount: lista.length,
+        separatorBuilder: (_, _) => const SizedBox(height: espacio12),
+        itemBuilder: (context, i) {
+          final u = lista[i];
+          return Container(
+            padding: const EdgeInsets.fromLTRB(
+              espacio16,
+              espacio16,
+              espacio8,
+              espacio8,
+            ),
+            decoration: BoxDecoration(
+              color: colorSuperficie,
+              border: Border.all(color: colorBorde),
+              borderRadius: BorderRadius.circular(radioTarjeta),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        u.nombre + (u.id == miId ? ' (tú)' : ''),
+                        style: const TextStyle(
+                          fontSize: tamano16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    _estado(u),
+                    const SizedBox(width: espacio8),
+                  ],
+                ),
+                const SizedBox(height: espacio4),
+                Text(
+                  '${u.correo} · ${u.rol}',
+                  style: const TextStyle(color: colorTextoSecundario),
+                ),
+                Wrap(spacing: 4, children: _acciones(context, ref, u)),
+              ],
+            ),
+          );
+        },
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: colorSuperficie,
@@ -103,34 +174,8 @@ class _Tabla extends ConsumerWidget {
                 DataCell(Text(u.nombre + (soyYo ? ' (tú)' : ''))),
                 DataCell(Text(u.correo)),
                 DataCell(Text(u.rol)),
-                DataCell(
-                  Text(
-                    u.activo ? 'Activo' : 'Inactivo',
-                    style: TextStyle(
-                      color: u.activo
-                          ? equipoDisponibleTexto
-                          : colorTextoSecundario,
-                    ),
-                  ),
-                ),
-                DataCell(
-                  Row(
-                    children: [
-                      TextButton(
-                        onPressed: () => showDialog(
-                          context: context,
-                          builder: (_) => _DialogoUsuario(ref: ref, usuario: u),
-                        ),
-                        child: const Text('Editar'),
-                      ),
-                      if (!soyYo)
-                        TextButton(
-                          onPressed: () => _toggle(context, ref, u),
-                          child: Text(u.activo ? 'Desactivar' : 'Activar'),
-                        ),
-                    ],
-                  ),
-                ),
+                DataCell(_estado(u)),
+                DataCell(Row(children: _acciones(context, ref, u))),
               ],
             );
           }).toList(),
