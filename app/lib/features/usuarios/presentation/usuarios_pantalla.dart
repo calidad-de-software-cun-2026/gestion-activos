@@ -63,9 +63,10 @@ class UsuariosPantalla extends ConsumerWidget {
   }
 
   Future<void> _abrirCrear(BuildContext context, WidgetRef ref) async {
+    final miId = ref.read(sesionControllerProvider).perfil?.id;
     await showDialog(
       context: context,
-      builder: (_) => _DialogoUsuario(ref: ref),
+      builder: (_) => _DialogoUsuario(ref: ref, miId: miId),
     );
   }
 }
@@ -78,7 +79,7 @@ class _Tabla extends ConsumerWidget {
     TextButton(
       onPressed: () => showDialog(
         context: context,
-        builder: (_) => _DialogoUsuario(ref: ref, usuario: u),
+        builder: (_) => _DialogoUsuario(ref: ref, usuario: u, miId: miId),
       ),
       child: const Text('Editar'),
     ),
@@ -226,7 +227,8 @@ class _Tabla extends ConsumerWidget {
 class _DialogoUsuario extends StatefulWidget {
   final WidgetRef ref;
   final Usuario? usuario;
-  const _DialogoUsuario({required this.ref, this.usuario});
+  final String? miId;
+  const _DialogoUsuario({required this.ref, this.usuario, required this.miId});
   @override
   State<_DialogoUsuario> createState() => _DialogoUsuarioState();
 }
@@ -239,16 +241,24 @@ class _DialogoUsuarioState extends State<_DialogoUsuario> {
     text: widget.usuario?.correo ?? '',
   );
   late final TextEditingController contrasena = TextEditingController(
-    text: 'Temp12345!',
+    text: 'Temp12345678!',
   );
   late String rol = widget.usuario?.rol ?? 'empleado';
   bool cargando = false;
   String? error;
+
+  @override
+  void dispose() {
+    nombre.dispose();
+    correo.dispose();
+    contrasena.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final crear = widget.usuario == null;
-    final miId = widget.ref.watch(sesionControllerProvider).perfil?.id;
-    final soyYo = widget.usuario?.id == miId;
+    final soyYo = widget.usuario?.id == widget.miId;
     return AlertDialog(
       title: Text(crear ? 'Nuevo usuario' : 'Editar usuario'),
       content: SizedBox(
@@ -318,9 +328,9 @@ class _DialogoUsuarioState extends State<_DialogoUsuario> {
     try {
       final repo = widget.ref.read(usuariosRepoProvider);
       if (widget.usuario == null) {
-        if (contrasena.text.length < 8) {
+        if (contrasena.text.length < 12) {
           setState(() {
-            error = 'La contraseña debe tener al menos 8 caracteres';
+            error = 'La contraseña debe tener al menos 12 caracteres';
             cargando = false;
           });
           return;
@@ -341,6 +351,7 @@ class _DialogoUsuarioState extends State<_DialogoUsuario> {
       widget.ref.invalidate(usuariosProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         error = mensajeDeError(e);
         cargando = false;

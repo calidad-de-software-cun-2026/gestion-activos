@@ -167,7 +167,7 @@ def test_asignar_correcto_incluye_actualizado_por(cliente, supabase_admin_mock):
     def update_side_effect(payload):
         saved_payload.update(payload)
         m2 = MagicMock()
-        m2.eq.return_value.select.return_value.execute.return_value.data = [
+        m2.eq.return_value.in_.return_value.select.return_value.execute.return_value.data = [
             {"id": "t-1", "estado": "asignado"}
         ]
         return m2
@@ -271,8 +271,9 @@ def test_api_error_p0001_devuelve_409(cliente, supabase_admin_mock):
                 {"id": "t-1", "estado": "abierto", "tecnico_id": None}
             ]
             m.select.return_value = q
-            m.update.return_value.eq.return_value.select.return_value.execute.side_effect = (
-                APIError({"message": "Regla violada", "code": "P0001", "hint": "", "details": ""})
+            cadena = m.update.return_value.eq.return_value.in_.return_value.select.return_value
+            cadena.execute.side_effect = APIError(
+                {"message": "Regla violada", "code": "P0001", "hint": "", "details": ""}
             )
             return m
         return m
@@ -315,8 +316,9 @@ def test_api_error_otro_devuelve_503(cliente, supabase_admin_mock):
                 {"id": "t-1", "estado": "abierto", "tecnico_id": None}
             ]
             m.select.return_value = q
-            m.update.return_value.eq.return_value.select.return_value.execute.side_effect = (
-                APIError({"message": "Error db", "code": "XX000", "hint": "", "details": ""})
+            cadena = m.update.return_value.eq.return_value.in_.return_value.select.return_value
+            cadena.execute.side_effect = APIError(
+                {"message": "Error db", "code": "XX000", "hint": "", "details": ""}
             )
             return m
         return m

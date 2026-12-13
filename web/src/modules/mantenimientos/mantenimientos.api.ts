@@ -1,4 +1,5 @@
 // API de mantenimientos e historial. Capa: módulo mantenimientos (RF-09, RF-10).
+import { extraerMensaje } from '../../core/api.helpers';
 import { supabase } from '../../core/supabase';
 import type { TecnicoCarga } from '../tickets/tickets.api';
 
@@ -27,16 +28,9 @@ export interface Mantenimiento {
   tecnico?: { nombre: string } | null;
 }
 
-function msgErr(e: unknown, fallback: string): string {
-  if (e && typeof e === 'object' && 'message' in e) {
-    return String((e as { message: string }).message);
-  }
-  return fallback;
-}
-
 export async function historialEquipo(equipoId: string): Promise<EventoHistorial[]> {
   const { data, error } = await supabase.rpc('historial_equipo', { p_equipo_id: equipoId });
-  if (error) throw new Error(msgErr(error, 'No se pudo cargar el historial del equipo'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo cargar el historial del equipo'));
   return (data ?? []) as EventoHistorial[];
 }
 
@@ -48,7 +42,7 @@ export async function registrarMantenimiento(datos: {
   observaciones?: string | null;
 }): Promise<Mantenimiento> {
   const { data, error } = await supabase.from('mantenimientos').insert([datos]).select().single();
-  if (error) throw new Error(msgErr(error, 'No se pudo registrar el mantenimiento'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo registrar el mantenimiento'));
   return data as Mantenimiento;
 }
 
@@ -70,13 +64,13 @@ export async function editarMantenimiento(
     .eq('id', id)
     .select()
     .single();
-  if (error) throw new Error(msgErr(error, 'No se pudo actualizar el mantenimiento'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo actualizar el mantenimiento'));
   return data as Mantenimiento;
 }
 
 export async function eliminarMantenimiento(id: string): Promise<void> {
   const { error } = await supabase.from('mantenimientos').delete().eq('id', id);
-  if (error) throw new Error(msgErr(error, 'No se pudo eliminar el mantenimiento'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo eliminar el mantenimiento'));
 }
 
 export async function listarTecnicosActivos(): Promise<TecnicoCarga[]> {
@@ -86,12 +80,16 @@ export async function listarTecnicosActivos(): Promise<TecnicoCarga[]> {
     .eq('rol', 'tecnico')
     .eq('activo', true)
     .order('nombre');
-  if (error) throw new Error(msgErr(error, 'No se pudieron listar los técnicos'));
-  return (data ?? []).map((d) => ({ id: d.id, nombre: d.nombre, activos: 0 }));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudieron listar los técnicos'));
+  return (data ?? []).map((d: { id: string; nombre: string }) => ({
+    id: d.id,
+    nombre: d.nombre,
+    activos: 0,
+  }));
 }
 
 export async function obtenerMantenimiento(id: string): Promise<Mantenimiento> {
   const { data, error } = await supabase.from('mantenimientos').select('*').eq('id', id).single();
-  if (error) throw new Error(msgErr(error, 'No se pudo cargar el mantenimiento'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo cargar el mantenimiento'));
   return data as Mantenimiento;
 }

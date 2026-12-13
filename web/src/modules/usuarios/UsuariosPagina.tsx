@@ -1,6 +1,6 @@
 // Pantalla de usuarios admin. Capa: módulo usuarios/presentación (RF-02).
 import { useMemo, useState } from 'react';
-import { useSesion } from '../auth/useSesion';
+import { usePerfil } from '../../shared/layout/usePerfil';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
@@ -20,8 +20,8 @@ const BOTON = 'px-3 py-1.5 text-[12px]';
 
 /** Página CRUD de usuarios. Usada por ruta /usuarios (RF-02). */
 export function UsuariosPagina() {
-  const sesion = useSesion();
-  const miId = sesion.perfil?.id;
+  const perfil = usePerfil();
+  const miId = perfil.id;
   const { data, isLoading, error } = useUsuarios();
   const desactivar = useDesactivarUsuario();
   const activar = useActivarUsuario();

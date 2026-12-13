@@ -1,6 +1,9 @@
 # Servicio de tickets. Capa: módulo tickets (RF-06).
 from app.core.errores import ErrorDeNegocio, datos_de
 
+# Estados sobre los que todavía se puede escribir/actualizar un ticket.
+ESTADOS_EDITABLES = ["abierto", "asignado", "en_proceso"]
+
 
 def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: str):
     """Asigna/reasigna un ticket a un técnico activo (RF-06)."""
@@ -31,16 +34,19 @@ def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: st
     if not tec or tec["rol"] != "tecnico" or not tec["activo"]:
         raise ErrorDeNegocio("El usuario no es un técnico activo", 409)
 
+    # Update condicional: si entre el select y este update el ticket se cerró o
+    # modificó, no se devuelve fila y se informa el conflicto (evita TOCTOU).
     res_up = (
         supabase_admin.table("tickets")
         .update({"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id})
         .eq("id", ticket_id)
+        .in_("estado", ESTADOS_EDITABLES)
         .select()
         .execute()
     )
 
     if not res_up.data:
-        raise ErrorDeNegocio("No se pudo asignar el ticket", 409)
+        raise ErrorDeNegocio("El ticket ya fue cerrado o modificado", 409)
     return res_up.data[0]
 
 
@@ -119,7 +125,13 @@ def asignar_automatico(supabase_admin, ticket_id: str, admin_id: str):
     if not tecnico:
         raise ErrorDeNegocio("No hay técnicos activos", 409)
 
-    asignar_ticket(supabase_admin, ticket_id, tecnico["id"], admin_id)
+    asignado = asignar_ticket(supabase_admin, ticket_id, tecnico["id"], admin_id)
+
+    # Re-chequeo best-effort: confirma que la fila quedó efectivamente asignada.
+    estado_final = asignado.get("estado") if isinstance(asignado, dict) else None
+    if estado_final is not None and estado_final != "asignado":
+        raise ErrorDeNegocio("El ticket ya fue cerrado o modificado", 409)
+
     return {
         "ticket_id": ticket_id,
         "tecnico_id": tecnico["id"],

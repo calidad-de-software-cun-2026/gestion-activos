@@ -1,6 +1,11 @@
 // API de tickets web. Capa: módulo tickets.
 import { llamarApi } from '../../core/api';
+import { extraerMensaje } from '../../core/api.helpers';
+import type { Rol } from '../auth/auth.api';
 import { supabase } from '../../core/supabase';
+
+/** Tope de filas para listas sin paginación. Evita traer toda la tabla. */
+export const LIMITE_LISTA = 500;
 
 export type EstadoTicket = 'abierto' | 'asignado' | 'en_proceso' | 'resuelto' | 'cerrado';
 export type PrioridadTicket = 'baja' | 'media' | 'alta';
@@ -16,6 +21,7 @@ export interface Ticket {
   diagnostico: string | null;
   solucion: string | null;
   fecha_atencion: string | null;
+  fecha_seguimiento: string | null;
   creado_en: string;
   actualizado_en: string;
   actualizado_por: string | null;
@@ -49,21 +55,61 @@ export interface TecnicoCarga {
   activos: number;
 }
 
-function msgErr(e: unknown, fallback: string) {
-  if (e && typeof e === 'object' && 'message' in e)
-    return String((e as { message: string }).message);
-  return fallback;
-}
-
-export async function listarTickets(): Promise<Ticket[]> {
+/** Lista todos los tickets visibles por el usuario sin paginación. */
+export async function listarTodosLosTickets(): Promise<Ticket[]> {
   const { data, error } = await supabase
     .from('tickets')
     .select(
       '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
     )
-    .order('creado_en', { ascending: false });
-  if (error) throw new Error(msgErr(error, 'No se pudieron cargar los tickets'));
-  return (data ?? []) as Ticket[];
+    .order('creado_en', { ascending: false })
+    .limit(LIMITE_LISTA);
+
+  if (error) throw new Error(extraerMensaje(error, 'No se pudieron cargar los tickets'));
+  return (data ?? []) as unknown as Ticket[];
+}
+
+/** Lista todos los tickets visibles por el usuario con paginación. */
+export async function listarTickets(
+  pagina: number = 1,
+  porPagina: number = 20,
+): Promise<{ tickets: Ticket[]; total: number }> {
+  const desde = (pagina - 1) * porPagina;
+  const hasta = desde + porPagina - 1;
+
+  const { data, error, count } = await supabase
+    .from('tickets')
+    .select(
+      '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
+      { count: 'exact' },
+    )
+    .order('creado_en', { ascending: false })
+    .range(desde, hasta);
+
+  if (error) throw new Error(extraerMensaje(error, 'No se pudieron cargar los tickets'));
+  return {
+    tickets: (data ?? []) as Ticket[],
+    total: count ?? 0,
+  };
+}
+
+/** Cuenta los tickets que el rol debe atender. Usa un conteo, no trae las filas. */
+export async function contarTicketsPendientes(rol: Rol, usuarioId: string): Promise<number> {
+  let consulta = supabase.from('tickets').select('id', { count: 'exact', head: true });
+
+  if (rol === 'admin') {
+    consulta = consulta.eq('estado', 'abierto').is('tecnico_id', null);
+  } else if (rol === 'tecnico') {
+    consulta = consulta.eq('tecnico_id', usuarioId).in('estado', ['asignado', 'en_proceso']);
+  } else {
+    consulta = consulta
+      .eq('creado_por', usuarioId)
+      .in('estado', ['abierto', 'asignado', 'en_proceso']);
+  }
+
+  const { count, error } = await consulta;
+  if (error) throw new Error(extraerMensaje(error, 'No se pudieron contar los tickets'));
+  return count ?? 0;
 }
 
 export async function obtenerTicket(id: string): Promise<Ticket> {
@@ -74,7 +120,7 @@ export async function obtenerTicket(id: string): Promise<Ticket> {
     )
     .eq('id', id)
     .single();
-  if (error) throw new Error(msgErr(error, 'No se pudo cargar el ticket'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo cargar el ticket'));
   return data as Ticket;
 }
 
@@ -84,13 +130,13 @@ export async function listarEventosTicket(ticketId: string): Promise<TicketEvent
     .select('*, autor:perfiles!ticket_eventos_autor_id_fkey(nombre)')
     .eq('ticket_id', ticketId)
     .order('creado_en', { ascending: true });
-  if (error) throw new Error(msgErr(error, 'No se pudo cargar el seguimiento'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo cargar el seguimiento'));
   return (data ?? []) as TicketEvento[];
 }
 
 export async function listarFotosTicket(ticketId: string): Promise<{ id: string; url: string }[]> {
   const { data, error } = await supabase.from('ticket_fotos').select('*').eq('ticket_id', ticketId);
-  if (error) throw new Error(msgErr(error, 'No se pudieron cargar las fotos'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudieron cargar las fotos'));
 
   const fotos = (data ?? []) as TicketFoto[];
   const resultado = await Promise.all(
@@ -136,7 +182,7 @@ export async function actualizarPrioridad(
     .eq('id', ticketId)
     .select()
     .single();
-  if (error) throw new Error(msgErr(error, 'No se pudo actualizar la prioridad'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo actualizar la prioridad'));
   return data as Ticket;
 }
 
@@ -150,6 +196,6 @@ export async function actualizarEstadoAdmin(
     .eq('id', ticketId)
     .select()
     .single();
-  if (error) throw new Error(msgErr(error, 'No se pudo actualizar el estado'));
+  if (error) throw new Error(extraerMensaje(error, 'No se pudo actualizar el estado'));
   return data as Ticket;
 }

@@ -1,6 +1,7 @@
 // Pantalla de lista de tickets admin. Capa: módulo tickets/presentación (RF-05).
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Select } from '../../shared/ui/select';
@@ -24,7 +25,10 @@ function formatearFechaRelativa(iso: string) {
 
 /** Página de gestión de tickets. Usada por ruta /tickets (RF-05). */
 export function TicketsPagina() {
-  const { data, isLoading, error } = useTickets();
+  const [pagina, setPagina] = useState(1);
+  const { data: todos = [], isLoading, error } = useTickets();
+  const porPagina = 20;
+
   const [busqueda, setBusqueda] = useState('');
   // El filtro de estado vive en la URL (?estado=) para que Inicio enlace a la lista filtrada.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -33,9 +37,9 @@ export function TicketsPagina() {
     setSearchParams(valor === 'pendientes' ? {} : { estado: valor }, { replace: true });
   const [filtroPrioridad, setFiltroPrioridad] = useState('todos');
 
-  const tickets = useMemo(() => {
+  const ticketsFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    const lista = (data ?? []).filter((t) => {
+    const lista = (todos ?? []).filter((t) => {
       const estadoOk =
         filtroEstado === 'todos' ||
         (filtroEstado === 'pendientes' &&
@@ -56,7 +60,19 @@ export function TicketsPagina() {
       if (pA !== pB) return pB - pA;
       return new Date(a.creado_en).getTime() - new Date(b.creado_en).getTime();
     });
-  }, [data, busqueda, filtroEstado, filtroPrioridad]);
+  }, [todos, busqueda, filtroEstado, filtroPrioridad]);
+
+  const total = ticketsFiltrados.length;
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  // La página se ajusta si los filtros dejan menos resultados.
+  const paginaActual = Math.min(pagina, paginas);
+  const tickets = ticketsFiltrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
+
+  /** Cambiar un filtro vuelve a la primera página. */
+  const cambiarFiltro = (aplicar: () => void) => {
+    aplicar();
+    setPagina(1);
+  };
 
   const columnas = [
     {
@@ -127,11 +143,14 @@ export function TicketsPagina() {
             <Input
               placeholder="Buscar por código o descripción"
               value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
+              onChange={(e) => cambiarFiltro(() => setBusqueda(e.target.value))}
             />
           </div>
           <div className="w-[180px]">
-            <Select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+            <Select
+              value={filtroEstado}
+              onChange={(e) => cambiarFiltro(() => setFiltroEstado(e.target.value))}
+            >
               <option value="pendientes">Pendientes</option>
               <option value="todos">Todos los estados</option>
               <option value="en_atencion">En atención</option>
@@ -143,7 +162,10 @@ export function TicketsPagina() {
             </Select>
           </div>
           <div className="w-[160px]">
-            <Select value={filtroPrioridad} onChange={(e) => setFiltroPrioridad(e.target.value)}>
+            <Select
+              value={filtroPrioridad}
+              onChange={(e) => cambiarFiltro(() => setFiltroPrioridad(e.target.value))}
+            >
               <option value="todos">Todas prioridades</option>
               <option value="alta">Alta</option>
               <option value="media">Media</option>
@@ -174,6 +196,30 @@ export function TicketsPagina() {
               />
             }
           />
+        )}
+
+        {paginas > 1 && (
+          <div className="mt-4 flex items-center justify-between border-t border-borde pt-4">
+            <p className="text-[14px] text-texto-secundario">
+              Página {paginaActual} de {paginas} ({total} tickets en total)
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variante="secundario"
+                disabled={paginaActual === 1 || isLoading}
+                onClick={() => setPagina(paginaActual - 1)}
+              >
+                Anterior
+              </Button>
+              <Button
+                variante="secundario"
+                disabled={paginaActual === paginas || isLoading}
+                onClick={() => setPagina(paginaActual + 1)}
+              >
+                Siguiente
+              </Button>
+            </div>
+          </div>
         )}
       </Card>
     </div>

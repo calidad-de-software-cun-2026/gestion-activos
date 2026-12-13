@@ -1,6 +1,7 @@
 # Configuración de la aplicación backend.
 # Capa: core/configuración; usada por main, supabase y seguridad.
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,9 +14,14 @@ class Configuracion(BaseSettings):
         extra="ignore",
     )
 
-    supabase_url: str = ""
-    supabase_secret_key: str = ""
+    # Sin valores por defecto: la app no debe arrancar sin credenciales de Supabase.
+    supabase_url: str
+    supabase_secret_key: SecretStr
     cors_origenes: list[str] = ["http://localhost:5173"]
+    # /docs y /openapi.json solo se publican cuando se piden explícitamente.
+    habilitar_docs: bool = False
+    # Segundos que se guarda un perfil ya validado (0 desactiva la caché).
+    cache_perfiles_segundos: float = 30.0
 
 
 def obtener_configuracion() -> Configuracion:

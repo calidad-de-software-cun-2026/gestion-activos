@@ -19,16 +19,23 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
   const [diagnostico, setDiagnostico] = useState(ticket.diagnostico ?? '');
   const [solucion, setSolucion] = useState(ticket.solucion ?? '');
   const [fecha, setFecha] = useState(ticket.fecha_atencion?.slice(0, 10) ?? '');
+  const [conSeguimiento, setConSeguimiento] = useState(!!ticket.fecha_seguimiento);
+  const [fechaSeguimiento, setFechaSeguimiento] = useState(ticket.fecha_seguimiento?.slice(0, 10) ?? '');
   const [confirmar, setConfirmar] = useState(false);
 
   const siguiente = siguienteEstadoTecnico(ticket.estado);
   const editable = siguiente !== null;
   const esResolver = siguiente === 'resuelto';
+  // El seguimiento solo existe con el ticket En Proceso (trigger de 0014).
+  // Mostrarlo en "Asignado" haría que la fecha se rechace o se pierda.
+  const puedeSeguimiento = ticket.estado === 'en_proceso';
   const completo = puedeResolver(diagnostico, solucion);
   const datos = {
     diagnostico: diagnostico.trim(),
     solucion: solucion.trim(),
     fecha_atencion: fecha || null,
+    fecha_seguimiento:
+      puedeSeguimiento && conSeguimiento ? (fechaSeguimiento || null) : null,
   };
 
   const ejecutar = async (accion: Parameters<typeof atender.mutateAsync>[0], exito: string) => {
@@ -99,6 +106,43 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
             onChange={(e) => setFecha(e.target.value)}
           />
         </div>
+
+        <div
+          className={
+            puedeSeguimiento
+              ? 'flex flex-col gap-3 rounded-control border border-borde p-4'
+              : 'hidden'
+          }
+        >
+          <div className="flex items-center gap-2">
+            <input
+              id="con-seguimiento"
+              type="checkbox"
+              className="h-4 w-4 rounded border-borde text-primario focus:ring-primario"
+              checked={conSeguimiento}
+              onChange={(e) => setConSeguimiento(e.target.checked)}
+            />
+            <Label htmlFor="con-seguimiento" className="mb-0 cursor-pointer font-medium">
+              Requiere seguimiento posterior
+            </Label>
+          </div>
+
+          {conSeguimiento && (
+            <div className="ml-6 max-w-[220px] animate-in fade-in slide-in-from-top-1 duration-200">
+              <Label htmlFor="fecha-seguimiento">Próximo seguimiento</Label>
+              <Input
+                id="fecha-seguimiento"
+                type="date"
+                min={fechaLocalHoy()}
+                value={fechaSeguimiento}
+                onChange={(e) => setFechaSeguimiento(e.target.value)}
+              />
+              <p className="mt-1 text-[12px] text-texto-secundario">
+                El ticket se mantendrá En Proceso hasta esta fecha.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
         <Button
@@ -109,7 +153,7 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
           Guardar
         </Button>
         <Button
-          disabled={atender.isPending || (esResolver && !completo)}
+          disabled={atender.isPending || (esResolver && (!completo || conSeguimiento))}
           onClick={() =>
             esResolver
               ? setConfirmar(true)
@@ -119,7 +163,11 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
           {esResolver ? 'Marcar resuelto' : 'Empezar atención'}
         </Button>
       </div>
-      {esResolver && !completo ? (
+      {esResolver && conSeguimiento ? (
+        <p className="mt-2 text-[12px] text-error">
+          No puedes resolver un ticket que tiene seguimiento pendiente. Desactiva el seguimiento primero.
+        </p>
+      ) : esResolver && !completo ? (
         <p className="mt-2 text-[12px] text-texto-secundario">
           Escribe el diagnóstico y la solución para resolver.
         </p>

@@ -35,7 +35,10 @@ const BOTON = 'px-3 py-1.5 text-[12px]';
 
 /** Página de gestión de equipos. Usada por ruta /equipos (RF-03). */
 export function EquiposPagina() {
-  const { data, isLoading, error } = useEquipos();
+  const [pagina, setPagina] = useState(1);
+  const { data: todos = [], isLoading, error } = useEquipos();
+  const porPagina = 20;
+
   const actualizar = useActualizarEquipo();
   const qrMut = useQrEquipo();
   const toast = useToast();
@@ -49,9 +52,9 @@ export function EquiposPagina() {
   const [qr, setQr] = useState<{ equipo: Equipo; url: string } | null>(null);
   const [confirmar, setConfirmar] = useState<{ equipo: Equipo; accion: AccionEquipo } | null>(null);
 
-  const equipos = useMemo(() => {
+  const equiposFiltrados = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return (data ?? []).filter((e) => {
+    return (todos ?? []).filter((e) => {
       const estadoOk = filtroEstado === 'todos' || e.estado === filtroEstado;
       const tipoOk = filtroTipo === 'todos' || e.tipo === filtroTipo;
       const qOk =
@@ -61,7 +64,19 @@ export function EquiposPagina() {
         );
       return estadoOk && tipoOk && qOk;
     });
-  }, [data, busqueda, filtroEstado, filtroTipo]);
+  }, [todos, busqueda, filtroEstado, filtroTipo]);
+
+  const total = equiposFiltrados.length;
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  // La página se ajusta si los filtros dejan menos resultados.
+  const paginaActual = Math.min(pagina, paginas);
+  const equipos = equiposFiltrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
+
+  /** Cambiar un filtro vuelve a la primera página. */
+  const cambiarFiltro = (aplicar: () => void) => {
+    aplicar();
+    setPagina(1);
+  };
 
   const abrirQr = async (equipo: Equipo) => {
     try {
@@ -84,7 +99,7 @@ export function EquiposPagina() {
   };
 
   const imprimirSeleccion = async () => {
-    const elegidos = (data ?? []).filter((e) => seleccion[e.id]);
+    const elegidos = (todos ?? []).filter((e) => seleccion[e.id]);
     if (elegidos.length === 0) return;
     try {
       await imprimirEtiquetas(elegidos, (id) => qrMut.mutateAsync(id));
@@ -204,11 +219,14 @@ export function EquiposPagina() {
             <Input
               placeholder="Buscar por código, serial, marca"
               value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)}
+              onChange={(e) => cambiarFiltro(() => setBusqueda(e.target.value))}
             />
           </div>
           <div className="w-[180px]">
-            <Select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+            <Select
+              value={filtroEstado}
+              onChange={(e) => cambiarFiltro(() => setFiltroEstado(e.target.value))}
+            >
               <option value="todos">Todos los estados</option>
               {ESTADOS_EQUIPO.map((s) => (
                 <option key={s} value={s}>
@@ -218,7 +236,10 @@ export function EquiposPagina() {
             </Select>
           </div>
           <div className="w-[180px]">
-            <Select value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value)}>
+            <Select
+              value={filtroTipo}
+              onChange={(e) => cambiarFiltro(() => setFiltroTipo(e.target.value))}
+            >
               <option value="todos">Todos los tipos</option>
               {TIPOS_EQUIPO.map((t) => (
                 <option key={t} value={t}>
@@ -251,6 +272,30 @@ export function EquiposPagina() {
               />
             }
           />
+        )}
+
+        {paginas > 1 && (
+          <div className="mt-4 flex items-center justify-between border-t border-borde pt-4">
+            <p className="text-[14px] text-texto-secundario">
+              Página {paginaActual} de {paginas} ({total} equipos en total)
+            </p>
+            <div className="flex gap-2">
+              <Button
+                variante="secundario"
+                disabled={paginaActual === 1 || isLoading}
+                onClick={() => setPagina(paginaActual - 1)}
+              >
+                Anterior
+              </Button>
+              <Button
+                variante="secundario"
+                disabled={paginaActual === paginas || isLoading}
+                onClick={() => setPagina(paginaActual + 1)}
+              >
+                Siguiente
+              </Button>
+            </div>
+          </div>
         )}
       </Card>
 

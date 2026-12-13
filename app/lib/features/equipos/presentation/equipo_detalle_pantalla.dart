@@ -46,7 +46,10 @@ class EquipoDetallePantalla extends ConsumerWidget {
                 label: const Text('Equipos'),
               ),
               const SizedBox(height: espacio8),
-              Row(
+              Wrap(
+                spacing: espacio16,
+                runSpacing: espacio8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
                     e.codigo,
@@ -56,8 +59,18 @@ class EquipoDetallePantalla extends ConsumerWidget {
                       color: colorTexto,
                     ),
                   ),
-                  const SizedBox(width: espacio16),
                   EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
+                  OutlinedButton.icon(
+                    onPressed: () => showDialog(
+                      context: context,
+                      builder: (_) => _DialogoEditarEquipo(
+                        equipo: e,
+                        ref: ref,
+                      ),
+                    ),
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                    label: const Text('Editar datos'),
+                  ),
                 ],
               ),
               const SizedBox(height: espacio24),
@@ -75,6 +88,7 @@ class EquipoDetallePantalla extends ConsumerWidget {
                         _Dato('Modelo', e.modelo),
                         _Dato('Serial', e.serial),
                         _Dato('Ubicación', e.ubicacion),
+                        _Dato('Observaciones', e.observaciones),
                         _Dato('Asignado a', e.asignadoNombre),
                       ],
                     ),
@@ -106,6 +120,175 @@ class EquipoDetallePantalla extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Edita los datos del equipo; el código no se toca (ya está en el QR).
+class _DialogoEditarEquipo extends StatefulWidget {
+  final Equipo equipo;
+  final WidgetRef ref;
+  const _DialogoEditarEquipo({required this.equipo, required this.ref});
+
+  @override
+  State<_DialogoEditarEquipo> createState() => _DialogoEditarEquipoState();
+}
+
+class _DialogoEditarEquipoState extends State<_DialogoEditarEquipo> {
+  late String tipoSel;
+  late final TextEditingController tipoOtro;
+  late final TextEditingController marca;
+  late final TextEditingController modelo;
+  late final TextEditingController serial;
+  late final TextEditingController ubicacion;
+  late final TextEditingController observaciones;
+  String? error;
+  bool cargando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.equipo;
+    final enCatalogo = tiposEquipo.contains(e.tipo);
+    tipoSel = enCatalogo ? e.tipo : 'Otro';
+    tipoOtro = TextEditingController(text: enCatalogo ? '' : e.tipo);
+    marca = TextEditingController(text: e.marca ?? '');
+    modelo = TextEditingController(text: e.modelo ?? '');
+    serial = TextEditingController(text: e.serial ?? '');
+    ubicacion = TextEditingController(text: e.ubicacion ?? '');
+    observaciones = TextEditingController(text: e.observaciones ?? '');
+  }
+
+  @override
+  void dispose() {
+    tipoOtro.dispose();
+    marca.dispose();
+    modelo.dispose();
+    serial.dispose();
+    ubicacion.dispose();
+    observaciones.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final tipo = tipoSel == 'Otro' ? tipoOtro.text.trim() : tipoSel;
+    if (tipo.isEmpty) {
+      setState(() => error = 'Escribe el tipo de equipo');
+      return;
+    }
+    setState(() {
+      cargando = true;
+      error = null;
+    });
+    final navigator = Navigator.of(context);
+    try {
+      await widget.ref.read(equiposRepoProvider).actualizar(widget.equipo.id, {
+        'tipo': tipo,
+        'marca': marca.text.trim().isEmpty ? null : marca.text.trim(),
+        'modelo': modelo.text.trim().isEmpty ? null : modelo.text.trim(),
+        'serial': serial.text.trim().isEmpty ? null : serial.text.trim(),
+        'ubicacion':
+            ubicacion.text.trim().isEmpty ? null : ubicacion.text.trim(),
+        'observaciones': observaciones.text.trim().isEmpty
+            ? null
+            : observaciones.text.trim(),
+      });
+      widget.ref.invalidate(equiposProvider);
+      widget.ref.invalidate(equipoDetalleProvider(widget.equipo.id));
+      if (mounted) navigator.pop();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        error = mensajeDeError(e);
+        cargando = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text('Editar ${widget.equipo.codigo}'),
+    content: SizedBox(
+      width: 420,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<String>(
+              // ignore: deprecated_member_use
+              value: tipoSel,
+              decoration: const InputDecoration(labelText: 'Tipo de equipo'),
+              items: tiposEquipo
+                  .map(
+                    (t) => DropdownMenuItem<String>(value: t, child: Text(t)),
+                  )
+                  .toList(),
+              onChanged: (v) =>
+                  setState(() => tipoSel = v ?? tiposEquipo.first),
+            ),
+            if (tipoSel == 'Otro')
+              TextField(
+                controller: tipoOtro,
+                decoration: const InputDecoration(labelText: '¿Cuál tipo?'),
+              ),
+            TextField(
+              controller: marca,
+              decoration: const InputDecoration(labelText: 'Marca'),
+            ),
+            TextField(
+              controller: modelo,
+              decoration: const InputDecoration(labelText: 'Modelo'),
+            ),
+            TextField(
+              controller: serial,
+              decoration: const InputDecoration(labelText: 'Serial'),
+            ),
+            TextField(
+              controller: ubicacion,
+              decoration: const InputDecoration(labelText: 'Ubicación'),
+            ),
+            TextField(
+              controller: observaciones,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Observaciones (detalles o daños)',
+              ),
+            ),
+            const SizedBox(height: espacio8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'El código ${widget.equipo.codigo} no cambia.',
+                style: const TextStyle(
+                  fontSize: tamano12,
+                  color: colorTextoSecundario,
+                ),
+              ),
+            ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: espacio8),
+                child: Text(
+                  error!,
+                  style: const TextStyle(
+                    color: colorError,
+                    fontSize: tamano12,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton(
+        onPressed: cargando ? null : _guardar,
+        child: const Text('Guardar cambios'),
+      ),
+    ],
+  );
 }
 
 class _Tarjeta extends StatelessWidget {

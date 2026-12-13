@@ -185,7 +185,7 @@ class _FormularioAtencionState extends ConsumerState<_FormularioAtencion> {
       firstDate: hoy.subtract(const Duration(days: 365)),
       lastDate: hoy,
     );
-    if (f != null) setState(() => _fecha = f);
+    if (f != null && mounted) setState(() => _fecha = f);
   }
 
   @override

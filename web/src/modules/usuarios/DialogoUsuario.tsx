@@ -7,7 +7,13 @@ import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
 import { Select } from '../../shared/ui/select';
 import { useToast } from '../../shared/ui/toast';
-import { NOMBRE_ROL, ROLES, generarContrasena } from './usuarios.constantes';
+import {
+  MAX_CONTRASENA,
+  MIN_CONTRASENA,
+  NOMBRE_ROL,
+  ROLES,
+  generarContrasena,
+} from './usuarios.constantes';
 import { useActualizarUsuario, useCrearUsuario } from './useUsuarios';
 import type { Rol, Usuario } from './usuarios.api';
 
@@ -15,7 +21,10 @@ const crearSchema = z.object({
   nombre: z.string().trim().min(1, 'Nombre requerido'),
   correo: z.string().trim().email('Correo inválido'),
   rol: z.enum(['admin', 'tecnico', 'empleado']),
-  contrasena: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres'),
+  contrasena: z
+    .string()
+    .min(MIN_CONTRASENA, `La contraseña debe tener al menos ${MIN_CONTRASENA} caracteres`)
+    .max(MAX_CONTRASENA, `La contraseña no puede pasar de ${MAX_CONTRASENA} caracteres`),
 });
 const editarSchema = crearSchema.pick({ nombre: true, rol: true });
 
@@ -35,12 +44,12 @@ export function DialogoUsuario({
   const actualizar = useActualizarUsuario();
   const toast = useToast();
   const editando = modo.tipo === 'editar' ? modo.usuario : null;
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     nombre: editando?.nombre ?? '',
     correo: editando?.correo ?? '',
     rol: (editando?.rol ?? 'empleado') as Rol,
     contrasena: editando ? '' : generarContrasena(),
-  });
+  }));
   const [errores, setErrores] = useState<Record<string, string>>({});
   const soyYo = !!editando && editando.id === miId;
 

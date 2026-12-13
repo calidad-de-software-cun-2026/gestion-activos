@@ -5,6 +5,7 @@ import {
   crearEquipo,
   listarEmpleadosActivos,
   listarEquipos,
+  listarTodosLosEquipos,
   obtenerEquipo,
   obtenerQrEquipo,
   type EquipoCrear,
@@ -12,7 +13,16 @@ import {
 } from './equipos.api';
 
 const LLAVE = ['equipos'] as const;
-export const useEquipos = () => useQuery({ queryKey: LLAVE, queryFn: listarEquipos });
+export const useEquipos = () =>
+  useQuery({
+    queryKey: [...LLAVE, 'todos'],
+    queryFn: listarTodosLosEquipos,
+  });
+export const useEquiposPagina = (pagina: number) =>
+  useQuery({
+    queryKey: [...LLAVE, 'pagina', pagina],
+    queryFn: () => listarEquipos(pagina),
+  });
 export const useEquipo = (id: string) =>
   useQuery({ queryKey: ['equipo', id], queryFn: () => obtenerEquipo(id), enabled: !!id });
 export const useEmpleadosActivos = () =>

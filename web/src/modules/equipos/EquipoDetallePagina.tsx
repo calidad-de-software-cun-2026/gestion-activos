@@ -10,6 +10,7 @@ import { useEquipo, useQrEquipo } from './useEquipos';
 import { HistorialEquipo } from '../mantenimientos/HistorialEquipo';
 import { DialogoMantenimiento } from '../mantenimientos/DialogoMantenimiento';
 import { obtenerMantenimiento, type Mantenimiento } from '../mantenimientos/mantenimientos.api';
+import { DialogoEditarEquipo } from './DialogoEditarEquipo';
 
 /** Detalle de equipo con QR e historial. Usada por /equipos/:id. */
 export function EquipoDetallePagina() {
@@ -19,6 +20,7 @@ export function EquipoDetallePagina() {
   const toast = useToast();
   const [qrUrl, setQrUrl] = useState<string | null>(null);
 
+  const [editando, setEditando] = useState(false);
   const [dialogoMantenimiento, setDialogoMantenimiento] = useState(false);
   const [mantenimientoSeleccionado, setMantenimientoSeleccionado] = useState<Mantenimiento | null>(
     null,
@@ -26,12 +28,22 @@ export function EquipoDetallePagina() {
 
   useEffect(() => {
     if (!id) return;
+    let url: string | null = null;
+    let cancelado = false;
     qrMut
       .mutateAsync(id)
-      .then((b) => setQrUrl(URL.createObjectURL(b)))
-      .catch((e) => toast.notificarError(e instanceof Error ? e.message : 'No se pudo cargar QR'));
+      .then((b) => {
+        if (cancelado) return;
+        url = URL.createObjectURL(b);
+        setQrUrl(url);
+      })
+      .catch((e) => {
+        if (cancelado) return;
+        toast.notificarError(e instanceof Error ? e.message : 'No se pudo cargar QR');
+      });
     return () => {
-      if (qrUrl) URL.revokeObjectURL(qrUrl);
+      cancelado = true;
+      if (url) URL.revokeObjectURL(url);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -72,6 +84,9 @@ export function EquipoDetallePagina() {
           <h1 className="mt-1 text-[24px] font-semibold text-texto">{equipo.codigo}</h1>
         </div>
         <div className="flex items-center gap-3">
+          <Button variante="secundario" onClick={() => setEditando(true)}>
+            Editar datos
+          </Button>
           <span
             title={
               esDadoDeBaja
@@ -105,6 +120,7 @@ export function EquipoDetallePagina() {
                 ['Serial', equipo.serial || '—'],
                 ['Ubicación', equipo.ubicacion || '—'],
                 ['Asignado a', equipo.asignado?.nombre || '—'],
+                ['Observaciones', equipo.observaciones || '—'],
               ].map(([k, v]) => (
                 <div key={k}>
                   <dt className="text-texto-secundario">{k}</dt>
@@ -165,6 +181,12 @@ export function EquipoDetallePagina() {
           </div>
         </Card>
       </div>
+
+      <DialogoEditarEquipo
+        key={`${equipo.id}-${editando}`}
+        equipo={editando ? equipo : null}
+        onCerrar={() => setEditando(false)}
+      />
 
       <DialogoMantenimiento
         key={`${mantenimientoSeleccionado?.id ?? 'nuevo'}-${dialogoMantenimiento}`}
