@@ -59,6 +59,8 @@ final sesionControllerProvider =
 class SesionController extends Notifier<EstadoSesion> {
   static const _mensajeDesactivada =
       'Tu cuenta está desactivada. Contacta al administrador.';
+  static const _mensajeSinConexion =
+      'No se pudo cargar el perfil. Revisa tu conexión.';
 
   StreamSubscription<AuthState>? _sub;
 
@@ -141,15 +143,34 @@ class SesionController extends Notifier<EstadoSesion> {
       }
 
       state = EstadoSesion(cargando: false, sesion: sesion, perfil: perfil);
-    } catch (_) {
+    } catch (error) {
       if (version != _version) return;
-      // Permite reintentar con un nuevo inicio de sesión.
+      // Solo se cierra la sesión con un error de autorización. Un fallo de red
+      // es transitorio: se muestra el aviso y se permite reintentar.
+      if (!_esErrorDeAutenticacion(error)) {
+        state = EstadoSesion(
+          cargando: false,
+          sesion: sesion,
+          mensaje: _mensajeSinConexion,
+        );
+        _notificarRouter();
+        return;
+      }
       _usuarioCargado = null;
-      _mensajePendiente = 'No se pudo cargar el perfil. Revisa tu conexión.';
+      _mensajePendiente = _mensajeSinConexion;
       state = EstadoSesion(cargando: false, mensaje: _mensajePendiente);
       await repositorio.cerrarSesion();
     }
     _notificarRouter();
+  }
+
+  /// Un error es de autorización cuando Supabase responde 401/403.
+  /// Los demás (red, servidor) son fallos transitorios.
+  bool _esErrorDeAutenticacion(Object error) {
+    if (error is AuthException) {
+      return error.statusCode == '401' || error.statusCode == '403';
+    }
+    return false;
   }
 
   /// Cierra sesión manualmente. Usado por botones de cerrar sesión.
@@ -161,5 +182,27 @@ class SesionController extends Notifier<EstadoSesion> {
     return ref
         .read(authRepositorioProvider)
         .iniciarSesion(correo: correo, contrasena: contrasena);
+  }
+
+  /// Cambia la contraseña obligatoria y actualiza el perfil en pantalla.
+  /// Usado por CambiarContrasenaPantalla.
+  Future<void> cambiarContrasenaObligatoria(String nueva) async {
+    final perfil = state.perfil;
+    if (perfil == null) {
+      throw StateError('No hay una sesión activa');
+    }
+    final repositorio = ref.read(authRepositorioProvider);
+    await repositorio.cambiarContrasena(nueva);
+    await repositorio.marcarContrasenaCambiada(perfil.id);
+    final actualizado = await repositorio.obtenerPerfilActual();
+    if (actualizado != null) {
+      state = EstadoSesion(
+        cargando: false,
+        sesion: state.sesion,
+        perfil: actualizado,
+        mensaje: state.mensaje,
+      );
+      _notificarRouter();
+    }
   }
 }

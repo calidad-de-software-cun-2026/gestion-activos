@@ -1,54 +1,57 @@
-// Lógica pura de redirección por sesión, rol y plataforma.
+// Lógica pura de redirección por sesión, rol y contraseña pendiente.
 // Capa: core/router; usada por GoRouter y pruebas (RF-01).
 
 import '../../features/auth/domain/perfil.dart';
 
-/// Calcula ruta destino según estado de sesión. Usada por app_router (RF-01).
+/// Ruta donde el usuario define su contraseña al primer ingreso.
+const rutaCambioContrasena = '/cambiar-contrasena';
+
+/// Calcula la ruta destino según la sesión. Usada por app_router (RF-01).
+/// Devuelve `null` cuando la ubicación actual es válida.
 String? calcularRedireccion({
   required Perfil? perfil,
   required bool sesionActiva,
   required String ubicacion,
-  required bool esEscritorio,
   bool cargando = false,
+  bool debeCambiarContrasena = false,
 }) {
   final enLogin = ubicacion == '/login';
   final enSinAcceso = ubicacion == '/sin-acceso';
 
-  // 1) Sin sesión: ir a login (excepto login/sin-acceso).
+  // 1) Sin sesión: ir a login (sin-acceso se queda para mostrar el aviso).
   if (!sesionActiva) {
     if (perfil == null && enSinAcceso) return null;
     return enLogin ? null : '/login';
   }
 
-  // 2a) Perfil cargándose: quedarse donde está (evita parpadeos al abrir la app).
-  if (perfil == null && cargando) return null;
-
-  // 2b) Sesión con perfil vacío: tratar como desactivado, forzar login.
+  // 2) Perfil cargándose: quedarse donde está (evita parpadeos al abrir la app).
   if (perfil == null) {
-    return enLogin ? null : '/login';
+    return (cargando || enLogin) ? null : '/login';
   }
 
-  // 3) Todos los roles entran en Android y en Windows; cada uno a su parte.
-  final rol = perfil.rol;
-
-  // 4) Usuario válido en login/sin-acceso: enviar a inicio por rol.
-  final inicio = switch (rol) {
+  final inicio = switch (perfil.rol) {
     Rol.admin => '/admin',
     Rol.tecnico => '/tecnico',
     Rol.empleado => '/empleado',
   };
-  if (enLogin || enSinAcceso) {
-    return inicio;
-  }
 
-  // 5) Restringir acceso a rutas de otros roles.
-  if (ubicacion.startsWith('/admin') && rol != Rol.admin) {
+  // 3) Contraseña temporal: cambiarla antes de entrar.
+  if (debeCambiarContrasena) {
+    return ubicacion == rutaCambioContrasena ? null : rutaCambioContrasena;
+  }
+  if (ubicacion == rutaCambioContrasena) return inicio;
+
+  // 4) Usuario válido en login/sin-acceso: enviar a su inicio.
+  if (enLogin || enSinAcceso) return inicio;
+
+  // 5) Cada rol tiene su parte: una ruta ajena se niega.
+  if (ubicacion.startsWith('/admin') && perfil.rol != Rol.admin) {
     return '/sin-acceso';
   }
-  if (ubicacion.startsWith('/tecnico') && rol != Rol.tecnico) {
+  if (ubicacion.startsWith('/tecnico') && perfil.rol != Rol.tecnico) {
     return '/sin-acceso';
   }
-  if (ubicacion.startsWith('/empleado') && rol != Rol.empleado) {
+  if (ubicacion.startsWith('/empleado') && perfil.rol != Rol.empleado) {
     return '/sin-acceso';
   }
 

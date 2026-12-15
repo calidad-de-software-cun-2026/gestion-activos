@@ -18,8 +18,8 @@ def test_sin_authorization_devuelve_401_o_403(cliente):
 
     respuesta = cliente.get("/yo")
 
-    # HTTPBearer(auto_error=True) devuelve 403 cuando falta credencial en FastAPI.
-    assert respuesta.status_code in {401, 403}
+    # HTTPBearer(auto_error=False) deja pasar la petición y la dependencia responde 401.
+    assert respuesta.status_code == 401
 
 
 def test_token_invalido_devuelve_401(cliente, supabase_admin_mock):

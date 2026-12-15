@@ -1,13 +1,22 @@
 # Configuración compartida de pruebas del backend.
 # Capa: tests; define fixtures para pruebas de seguridad.
 
+import os
 from unittest.mock import MagicMock
 
 import pytest
-from fastapi.testclient import TestClient
 
-from app.core.supabase import obtener_supabase_admin
-from app.main import crear_app
+# La configuración exige credenciales reales: en tests se inyectan valores ficticios
+# ANTES de importar la app para que `crear_app()` pueda instanciarse.
+os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")
+os.environ.setdefault("SUPABASE_SECRET_KEY", "llave-de-prueba")
+# Sin caché: cada prueba cambia el perfil que devuelve el mock.
+os.environ.setdefault("CACHE_PERFILES_SEGUNDOS", "0")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.core.supabase import obtener_supabase_admin  # noqa: E402
+from app.main import crear_app  # noqa: E402
 
 
 @pytest.fixture

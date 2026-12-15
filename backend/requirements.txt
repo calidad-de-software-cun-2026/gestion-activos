@@ -1,4 +1,4 @@
-# Dependencias de ejecución del backend (las que instala el servidor en Render).
+# Dependencias de ejecución del backend (las que instala el servidor en Vercel).
 # Versión fija para que todo el equipo y la nube instalen lo mismo.
 fastapi==0.165.0
 uvicorn[standard]==0.55.0

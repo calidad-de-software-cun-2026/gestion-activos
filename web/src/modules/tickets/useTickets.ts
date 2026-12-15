@@ -1,24 +1,29 @@
 // Hooks de tickets web. Capa: módulo tickets.
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { Rol } from '../auth/auth.api';
 import {
   actualizarEstadoAdmin,
   actualizarPrioridad,
   asignarAutomaticoTicket,
   asignarTicket,
+  contarTicketsPendientes,
   listarCargaTecnicos,
   listarEventosTicket,
   listarFotosTicket,
   listarTickets,
+  listarTodosLosTickets,
   obtenerTicket,
   type EstadoTicket,
+  type FiltrosTickets,
   type PrioridadTicket,
 } from './tickets.api';
 import { supabase } from '../../core/supabase';
 
 const LLAVE = ['tickets'] as const;
 
-export function useTickets() {
+/** Refresca las consultas de tickets cuando Realtime avisa de un cambio. */
+function useRealtimeTickets() {
   const qc = useQueryClient();
   useEffect(() => {
     const canalId = `tickets-${crypto.randomUUID()}`;
@@ -33,8 +38,37 @@ export function useTickets() {
       supabase.removeChannel(canal);
     };
   }, [qc]);
+}
 
-  return useQuery({ queryKey: LLAVE, queryFn: listarTickets });
+export function useTickets() {
+  useRealtimeTickets();
+  return useQuery({
+    queryKey: [...LLAVE, 'todos'],
+    queryFn: listarTodosLosTickets,
+  });
+}
+
+/** Número de tickets que el rol debe atender. Lo usa el menú lateral. */
+export function useContadorTickets(rol: Rol, usuarioId: string) {
+  useRealtimeTickets();
+  return useQuery({
+    queryKey: [...LLAVE, 'contador', rol, usuarioId],
+    queryFn: () => contarTicketsPendientes(rol, usuarioId),
+  });
+}
+
+export function useTicketsPagina(
+  pagina: number,
+  porPagina: number = 20,
+  filtros: FiltrosTickets = {},
+) {
+  useRealtimeTickets();
+  return useQuery({
+    queryKey: [...LLAVE, 'pagina', pagina, porPagina, filtros],
+    queryFn: () => listarTickets(pagina, porPagina, filtros),
+    // Mantiene la página anterior visible mientras llega la nueva.
+    placeholderData: keepPreviousData,
+  });
 }
 
 export function useTicket(id: string) {

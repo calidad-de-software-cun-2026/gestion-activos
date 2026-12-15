@@ -15,6 +15,8 @@ vi.mock('../core/supabase', () => ({
 
 vi.mock('../modules/tickets/tickets.api', () => ({
   listarTickets: vi.fn().mockResolvedValue([]),
+  listarTodosLosTickets: vi.fn().mockResolvedValue([]),
+  contarTicketsPendientes: vi.fn().mockResolvedValue(0),
 }));
 
 describe('useTickets con Realtime', () => {

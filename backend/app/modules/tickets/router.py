@@ -40,4 +40,6 @@ def listar_carga_tecnicos(
     supabase_admin=Depends(obtener_supabase_admin),
 ):
     """Devuelve la carga de tickets activos por técnico."""
+    # Lazy: antes de mostrar la carga, devolvemos a la cola los tickets vencidos.
+    service.devolver_tickets_vencidos(supabase_admin)
     return service.listar_carga_tecnicos(supabase_admin)
