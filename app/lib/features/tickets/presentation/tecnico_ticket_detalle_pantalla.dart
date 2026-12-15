@@ -190,6 +190,33 @@ class _FormularioAtencionState extends ConsumerState<_FormularioAtencion> {
 
   @override
   Widget build(BuildContext context) {
+    // Mientras el ticket está Asignado no se escriben diagnóstico ni solución:
+    // el técnico primero inicia la atención y recién ahí aparece el formulario.
+    if (widget.ticket.estado == EstadoTicket.asignado) {
+      return SeccionTicket(
+        titulo: 'Atención',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'El ticket está asignado. Inicia la atención para registrar el diagnóstico y la solución.',
+              style: TextStyle(
+                fontSize: tamano14,
+                color: colorTextoSecundario,
+              ),
+            ),
+            const SizedBox(height: espacio16),
+            FilledButton(
+              onPressed: _trabajando
+                  ? null
+                  : () => _avanzar(EstadoTicket.enProceso),
+              child: Text(_trabajando ? 'Iniciando...' : 'Empezar atención'),
+            ),
+          ],
+        ),
+      );
+    }
+
     final siguiente = siguienteEstadoTecnico(widget.ticket.estado);
     final esResolver = siguiente == EstadoTicket.resuelto;
     return SeccionTicket(

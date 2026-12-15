@@ -101,6 +101,28 @@ h3 {
   animation: entrar 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Cambio de página: entrada más pausada para que se note cómo llegan los datos. */
+@keyframes entrar-pagina {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.entrar-pagina {
+  animation: entrar-pagina 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrar-pagina {
+    animation: none;
+  }
+}
+
 /* Menú de pantallas pequeñas: se desliza de lado, sin barra de scroll y con bordes difuminados. */
 .menu-deslizable {
   scrollbar-width: none;

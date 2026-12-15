@@ -85,6 +85,7 @@ export async function listarTecnicosActivos(): Promise<TecnicoCarga[]> {
     id: d.id,
     nombre: d.nombre,
     activos: 0,
+    disponible: true,
   }));
 }
 

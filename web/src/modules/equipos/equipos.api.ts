@@ -6,6 +6,9 @@ import { supabase } from '../../core/supabase';
 /** Tope de filas para listas sin paginación. Evita traer toda la tabla. */
 export const LIMITE_LISTA = 500;
 
+/** Columnas y relaciones que necesita la web para pintar un equipo. */
+const SELECT_EQUIPO = '*, asignado:perfiles!equipos_asignado_a_fkey(nombre)';
+
 export type EstadoEquipo = 'disponible' | 'asignado' | 'en_mantenimiento' | 'dado_de_baja';
 export interface Equipo {
   id: string;
@@ -34,11 +37,21 @@ export interface EmpleadoOption {
   nombre: string;
 }
 
+/** Filtros que se aplican en el servidor al paginar equipos. */
+export interface FiltrosEquipos {
+  /** 'todos' o un EstadoEquipo concreto. */
+  estado?: string;
+  /** 'todos' o un tipo concreto. */
+  tipo?: string;
+  /** Busca por código, serial, marca, modelo o tipo. */
+  busqueda?: string;
+}
+
 /** Lista todos los equipos sin paginación. */
 export async function listarTodosLosEquipos(): Promise<Equipo[]> {
   const { data, error } = await supabase
     .from('equipos')
-    .select('*, asignado:perfiles!equipos_asignado_a_fkey(nombre)')
+    .select(SELECT_EQUIPO)
     .order('creado_en', { ascending: false })
     .limit(LIMITE_LISTA);
 
@@ -46,18 +59,42 @@ export async function listarTodosLosEquipos(): Promise<Equipo[]> {
   return (data ?? []) as Equipo[];
 }
 
-/** Lista equipos con nombre de asignado, soportando paginación. */
+/**
+ * Lista una página de equipos con filtros aplicados en el servidor.
+ * Ordena siempre por fecha de creación descendente (el más reciente primero)
+ * y usa el id como desempate para que la paginación sea estable.
+ */
 export async function listarEquipos(
   pagina: number = 1,
   porPagina: number = 20,
+  filtros: FiltrosEquipos = {},
 ): Promise<{ equipos: Equipo[]; total: number }> {
   const desde = (pagina - 1) * porPagina;
   const hasta = desde + porPagina - 1;
 
-  const { data, error, count } = await supabase
-    .from('equipos')
-    .select('*, asignado:perfiles!equipos_asignado_a_fkey(nombre)', { count: 'exact' })
+  let consulta = supabase.from('equipos').select(SELECT_EQUIPO, { count: 'exact' });
+
+  if (filtros.estado && filtros.estado !== 'todos') {
+    consulta = consulta.eq('estado', filtros.estado);
+  }
+  if (filtros.tipo && filtros.tipo !== 'todos') {
+    consulta = consulta.eq('tipo', filtros.tipo);
+  }
+
+  const texto = filtros.busqueda?.trim();
+  if (texto) {
+    // PostgREST interpreta comas, paréntesis y comillas como sintaxis: los quitamos del texto libre.
+    const limpio = texto.replace(/[,()"]/g, '');
+    if (limpio) {
+      consulta = consulta.or(
+        `codigo.ilike.%${limpio}%,serial.ilike.%${limpio}%,marca.ilike.%${limpio}%,modelo.ilike.%${limpio}%,tipo.ilike.%${limpio}%`,
+      );
+    }
+  }
+
+  const { data, error, count } = await consulta
     .order('creado_en', { ascending: false })
+    .order('id', { ascending: false })
     .range(desde, hasta);
 
   if (error) throw new Error(extraerMensaje(error, 'No se pudieron cargar equipos'));

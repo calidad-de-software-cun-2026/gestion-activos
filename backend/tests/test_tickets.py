@@ -181,6 +181,8 @@ def test_asignar_correcto_incluye_actualizado_por(cliente, supabase_admin_mock):
             q.eq.return_value.execute.return_value.data = [
                 {"id": "t-1", "estado": "abierto", "tecnico_id": None}
             ]
+            # Conteo de carga del técnico: sin tickets activos.
+            q.eq.return_value.in_.return_value.execute.return_value.count = 0
             m.select.return_value = q
             m.update.side_effect = update_side_effect
             return m

@@ -7,8 +7,22 @@ import { supabase } from '../../core/supabase';
 /** Tope de filas para listas sin paginación. Evita traer toda la tabla. */
 export const LIMITE_LISTA = 500;
 
+/** Columnas y relaciones que necesita la web para pintar un ticket. */
+const SELECT_TICKET =
+  '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)';
+
 export type EstadoTicket = 'abierto' | 'asignado' | 'en_proceso' | 'resuelto' | 'cerrado';
 export type PrioridadTicket = 'baja' | 'media' | 'alta';
+
+/** Filtros que se aplican en el servidor al paginar tickets. */
+export interface FiltrosTickets {
+  /** 'pendientes', 'en_atencion', 'todos' o un EstadoTicket concreto. */
+  estado?: string;
+  /** 'todos' o una PrioridadTicket concreta. */
+  prioridad?: string;
+  /** Busca en la descripción del ticket y en el código del equipo. */
+  busqueda?: string;
+}
 
 export interface Ticket {
   id: string;
@@ -53,15 +67,16 @@ export interface TecnicoCarga {
   id: string;
   nombre: string;
   activos: number;
+  /** False cuando el técnico ya llegó al máximo de tickets activos. */
+  disponible: boolean;
 }
 
 /** Lista todos los tickets visibles por el usuario sin paginación. */
 export async function listarTodosLosTickets(): Promise<Ticket[]> {
+  await devolverVencidosLazy();
   const { data, error } = await supabase
     .from('tickets')
-    .select(
-      '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-    )
+    .select(SELECT_TICKET)
     .order('creado_en', { ascending: false })
     .limit(LIMITE_LISTA);
 
@@ -69,21 +84,67 @@ export async function listarTodosLosTickets(): Promise<Ticket[]> {
   return (data ?? []) as unknown as Ticket[];
 }
 
-/** Lista todos los tickets visibles por el usuario con paginación. */
+/** Devuelve a la cola los tickets vencidos (lazy). Si falla, no rompe la pantalla. */
+async function devolverVencidosLazy(): Promise<void> {
+  const { error } = await supabase.rpc('devolver_tickets_vencidos', { p_horas: 4 });
+  // Si la migración no está aplicada o el rol no es admin, ignoramos.
+  void error;
+}
+
+/**
+ * Lista una página de tickets con filtros aplicados en el servidor.
+ * Ordena siempre por fecha de creación descendente (el más reciente primero)
+ * y usa el id como desempate para que la paginación sea estable.
+ */
 export async function listarTickets(
   pagina: number = 1,
   porPagina: number = 20,
+  filtros: FiltrosTickets = {},
 ): Promise<{ tickets: Ticket[]; total: number }> {
+  await devolverVencidosLazy();
   const desde = (pagina - 1) * porPagina;
   const hasta = desde + porPagina - 1;
 
-  const { data, error, count } = await supabase
-    .from('tickets')
-    .select(
-      '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-      { count: 'exact' },
-    )
+  let consulta = supabase.from('tickets').select(SELECT_TICKET, { count: 'exact' });
+
+  if (filtros.estado === 'pendientes') {
+    consulta = consulta.in('estado', ['abierto', 'asignado', 'en_proceso', 'resuelto']);
+  } else if (filtros.estado === 'en_atencion') {
+    consulta = consulta.in('estado', ['asignado', 'en_proceso']);
+  } else if (filtros.estado && filtros.estado !== 'todos') {
+    consulta = consulta.eq('estado', filtros.estado);
+  }
+
+  if (filtros.prioridad && filtros.prioridad !== 'todos') {
+    consulta = consulta.eq('prioridad', filtros.prioridad);
+  }
+
+  const texto = filtros.busqueda?.trim();
+  if (texto) {
+    // El código del equipo vive en otra tabla: primero obtenemos los ids que coinciden.
+    const { data: equipos, error: errorEquipos } = await supabase
+      .from('equipos')
+      .select('id')
+      .ilike('codigo', `%${texto}%`)
+      .limit(100);
+    if (errorEquipos) {
+      throw new Error(extraerMensaje(errorEquipos, 'No se pudieron buscar los equipos'));
+    }
+
+    const idsEquipos = (equipos ?? []).map((equipo) => equipo.id);
+    // PostgREST interpreta comas, paréntesis y comillas como sintaxis: los quitamos del texto libre.
+    const limpio = texto.replace(/[,()"]/g, '');
+    const condiciones: string[] = [];
+    if (limpio) condiciones.push(`descripcion.ilike.%${limpio}%`);
+    if (idsEquipos.length > 0) condiciones.push(`equipo_id.in.(${idsEquipos.join(',')})`);
+
+    if (condiciones.length === 0) return { tickets: [], total: 0 };
+    consulta = consulta.or(condiciones.join(','));
+  }
+
+  const { data, error, count } = await consulta
     .order('creado_en', { ascending: false })
+    .order('id', { ascending: false })
     .range(desde, hasta);
 
   if (error) throw new Error(extraerMensaje(error, 'No se pudieron cargar los tickets'));
@@ -115,9 +176,7 @@ export async function contarTicketsPendientes(rol: Rol, usuarioId: string): Prom
 export async function obtenerTicket(id: string): Promise<Ticket> {
   const { data, error } = await supabase
     .from('tickets')
-    .select(
-      '*, equipo:equipos!tickets_equipo_id_fkey(codigo, tipo, marca, modelo), creador:perfiles!tickets_creado_por_fkey(nombre), tecnico:perfiles!tickets_tecnico_id_fkey(nombre)',
-    )
+    .select(SELECT_TICKET)
     .eq('id', id)
     .single();
   if (error) throw new Error(extraerMensaje(error, 'No se pudo cargar el ticket'));

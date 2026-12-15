@@ -1,5 +1,5 @@
 // Pantalla de equipos admin. Capa: módulo equipos/presentación (RF-03/RF-04).
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
@@ -8,10 +8,11 @@ import { Select } from '../../shared/ui/select';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { BadgeEstadoEquipo } from '../../shared/ui/badge';
 import { EstadoVacio } from '../../shared/ui/vacio';
+import { Paginacion } from '../../shared/ui/paginacion';
 import { TablaDatos, type Columna } from '../../shared/ui/tabla';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
 import { useToast } from '../../shared/ui/toast';
-import { useActualizarEquipo, useEquipos, useQrEquipo } from './useEquipos';
+import { useActualizarEquipo, useEquiposPagina, useQrEquipo } from './useEquipos';
 import {
   ESTADOS_EQUIPO,
   NOMBRE_ESTADO_EQUIPO,
@@ -25,6 +26,7 @@ import { DialogoAsignarEquipo } from './DialogoAsignarEquipo';
 import { DialogoQrEquipo } from './DialogoQrEquipo';
 import type { Equipo, EquipoActualizar } from './equipos.api';
 
+const POR_PAGINA = 20;
 const CAMBIOS: Record<AccionEquipo, EquipoActualizar> = {
   baja: { estado: 'dado_de_baja', asignado_a: null },
   mantenimiento: { estado: 'en_mantenimiento' },
@@ -36,41 +38,51 @@ const BOTON = 'px-3 py-1.5 text-[12px]';
 /** Página de gestión de equipos. Usada por ruta /equipos (RF-03). */
 export function EquiposPagina() {
   const [pagina, setPagina] = useState(1);
-  const { data: todos = [], isLoading, error } = useEquipos();
-  const porPagina = 20;
+  const [busqueda, setBusqueda] = useState('');
+  const [busquedaAplicada, setBusquedaAplicada] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('todos');
+  const [filtroTipo, setFiltroTipo] = useState('todos');
+
+  // Esperamos a que el usuario deje de escribir para no consultar en cada tecla.
+  useEffect(() => {
+    const texto = busqueda.trim();
+    if (texto === busquedaAplicada) return;
+    const temporizador = setTimeout(() => {
+      setBusquedaAplicada(texto);
+      setPagina(1);
+    }, 350);
+    return () => clearTimeout(temporizador);
+  }, [busqueda, busquedaAplicada]);
+
+  const { data, isLoading, isFetching, isPlaceholderData, error, dataUpdatedAt } = useEquiposPagina(
+    pagina,
+    POR_PAGINA,
+    { estado: filtroEstado, tipo: filtroTipo, busqueda: busquedaAplicada },
+  );
+
+  const equipos = data?.equipos ?? [];
+  const total = data?.total ?? 0;
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+
+  // Si los datos reducen el total, volvemos a una página válida.
+  useEffect(() => {
+    if (pagina > totalPaginas) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ajuste defensivo de la página
+      setPagina(totalPaginas);
+    }
+  }, [pagina, totalPaginas]);
 
   const actualizar = useActualizarEquipo();
   const qrMut = useQrEquipo();
   const toast = useToast();
 
-  const [busqueda, setBusqueda] = useState('');
-  const [filtroEstado, setFiltroEstado] = useState('todos');
-  const [filtroTipo, setFiltroTipo] = useState('todos');
-  const [seleccion, setSeleccion] = useState<Record<string, boolean>>({});
+  // Guardamos el código para poder imprimir QR aunque el equipo no esté en la página actual.
+  const [seleccion, setSeleccion] = useState<Record<string, { id: string; codigo: string }>>({});
   const [creando, setCreando] = useState(false);
   const [asignando, setAsignando] = useState<Equipo | null>(null);
   const [qr, setQr] = useState<{ equipo: Equipo; url: string } | null>(null);
   const [confirmar, setConfirmar] = useState<{ equipo: Equipo; accion: AccionEquipo } | null>(null);
-
-  const equiposFiltrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return (todos ?? []).filter((e) => {
-      const estadoOk = filtroEstado === 'todos' || e.estado === filtroEstado;
-      const tipoOk = filtroTipo === 'todos' || e.tipo === filtroTipo;
-      const qOk =
-        !q ||
-        [e.codigo, e.serial, e.marca, e.modelo, e.tipo].some((v) =>
-          (v ?? '').toLowerCase().includes(q),
-        );
-      return estadoOk && tipoOk && qOk;
-    });
-  }, [todos, busqueda, filtroEstado, filtroTipo]);
-
-  const total = equiposFiltrados.length;
-  const paginas = Math.max(1, Math.ceil(total / porPagina));
-  // La página se ajusta si los filtros dejan menos resultados.
-  const paginaActual = Math.min(pagina, paginas);
-  const equipos = equiposFiltrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
   /** Cambiar un filtro vuelve a la primera página. */
   const cambiarFiltro = (aplicar: () => void) => {
@@ -99,7 +111,7 @@ export function EquiposPagina() {
   };
 
   const imprimirSeleccion = async () => {
-    const elegidos = (todos ?? []).filter((e) => seleccion[e.id]);
+    const elegidos = Object.values(seleccion);
     if (elegidos.length === 0) return;
     try {
       await imprimirEtiquetas(elegidos, (id) => qrMut.mutateAsync(id));
@@ -108,7 +120,11 @@ export function EquiposPagina() {
     }
   };
 
-  const seleccionados = Object.values(seleccion).filter(Boolean).length;
+  // La tabla se vuelve a montar cuando llegan los datos de la página nueva.
+  const claveTabla = `${paginaActual}-${isPlaceholderData ? 'cargando' : dataUpdatedAt}`;
+  const animarEntrada = !isPlaceholderData;
+
+  const seleccionados = Object.keys(seleccion).length;
   const accion = (e: Equipo, a: AccionEquipo, texto: string) => (
     <Button
       variante="secundario"
@@ -128,7 +144,17 @@ export function EquiposPagina() {
           type="checkbox"
           aria-label={`Seleccionar ${e.codigo}`}
           checked={!!seleccion[e.id]}
-          onChange={(ev) => setSeleccion({ ...seleccion, [e.id]: ev.target.checked })}
+          onChange={(ev) =>
+            setSeleccion((actual) => {
+              const siguiente = { ...actual };
+              if (ev.target.checked) {
+                siguiente[e.id] = { id: e.id, codigo: e.codigo };
+              } else {
+                delete siguiente[e.id];
+              }
+              return siguiente;
+            })
+          }
         />
       ),
     },
@@ -219,7 +245,7 @@ export function EquiposPagina() {
             <Input
               placeholder="Buscar por código, serial, marca"
               value={busqueda}
-              onChange={(e) => cambiarFiltro(() => setBusqueda(e.target.value))}
+              onChange={(e) => setBusqueda(e.target.value)}
             />
           </div>
           <div className="w-[180px]">
@@ -261,40 +287,48 @@ export function EquiposPagina() {
             {error instanceof Error ? error.message : 'Error al cargar'}
           </p>
         ) : (
-          <TablaDatos
-            columnas={columnas}
-            filas={equipos}
-            claveFila={(e) => e.id}
-            estadoVacio={
-              <EstadoVacio
-                titulo="No hay equipos"
-                descripcion="Crea el primer equipo o ajusta los filtros."
-              />
-            }
-          />
+          <div
+            key={claveTabla}
+            className={`transition-opacity duration-300 ${
+              isFetching ? 'opacity-50' : 'opacity-100'
+            } ${animarEntrada ? 'entrar-pagina' : ''}`}
+          >
+            <TablaDatos
+              columnas={columnas}
+              filas={equipos}
+              claveFila={(e) => e.id}
+              estadoVacio={
+                <EstadoVacio
+                  titulo="No hay equipos"
+                  descripcion="Crea el primer equipo o ajusta los filtros."
+                />
+              }
+            />
+          </div>
         )}
 
-        {paginas > 1 && (
-          <div className="mt-4 flex items-center justify-between border-t border-borde pt-4">
-            <p className="text-[14px] text-texto-secundario">
-              Página {paginaActual} de {paginas} ({total} equipos en total)
+        {!isLoading && !error && (
+          <div className="mt-4 flex flex-col gap-3 border-t border-borde pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p
+              aria-live="polite"
+              className="flex items-center gap-2 text-[14px] text-texto-secundario"
+            >
+              {isFetching && (
+                <span
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-borde border-t-primario"
+                  aria-hidden
+                />
+              )}
+              Página {paginaActual} de {totalPaginas} ({total} {total === 1 ? 'equipo' : 'equipos'})
             </p>
-            <div className="flex gap-2">
-              <Button
-                variante="secundario"
-                disabled={paginaActual === 1 || isLoading}
-                onClick={() => setPagina(paginaActual - 1)}
-              >
-                Anterior
-              </Button>
-              <Button
-                variante="secundario"
-                disabled={paginaActual === paginas || isLoading}
-                onClick={() => setPagina(paginaActual + 1)}
-              >
-                Siguiente
-              </Button>
-            </div>
+            {totalPaginas > 1 && (
+              <Paginacion
+                pagina={paginaActual}
+                totalPaginas={totalPaginas}
+                onCambiar={setPagina}
+                cargando={isFetching}
+              />
+            )}
           </div>
         )}
       </Card>

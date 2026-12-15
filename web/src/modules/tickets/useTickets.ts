@@ -1,6 +1,6 @@
 // Hooks de tickets web. Capa: módulo tickets.
 import { useEffect } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Rol } from '../auth/auth.api';
 import {
   actualizarEstadoAdmin,
@@ -15,6 +15,7 @@ import {
   listarTodosLosTickets,
   obtenerTicket,
   type EstadoTicket,
+  type FiltrosTickets,
   type PrioridadTicket,
 } from './tickets.api';
 import { supabase } from '../../core/supabase';
@@ -56,10 +57,17 @@ export function useContadorTickets(rol: Rol, usuarioId: string) {
   });
 }
 
-export function useTicketsPagina(pagina: number) {
+export function useTicketsPagina(
+  pagina: number,
+  porPagina: number = 20,
+  filtros: FiltrosTickets = {},
+) {
+  useRealtimeTickets();
   return useQuery({
-    queryKey: [...LLAVE, 'pagina', pagina],
-    queryFn: () => listarTickets(pagina),
+    queryKey: [...LLAVE, 'pagina', pagina, porPagina, filtros],
+    queryFn: () => listarTickets(pagina, porPagina, filtros),
+    // Mantiene la página anterior visible mientras llega la nueva.
+    placeholderData: keepPreviousData,
   });
 }
 
