@@ -1,15 +1,20 @@
-// Pantalla admin de equipos escritorio. Capa: features/equipos/presentation (RF-03/RF-04).
+// Pantalla admin de equipos: tabla en escritorio y tarjetas en el celular.
+// Capa: features/equipos/presentation (RF-03/RF-04).
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
+import '../../../core/plataforma.dart';
 import '../../../core/api/cliente_api.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../data/equipos_repositorio.dart';
 import '../domain/equipo.dart';
 
@@ -29,7 +34,7 @@ class EquiposAdminPantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final equipos = ref.watch(equiposProvider);
     return Padding(
-      padding: const EdgeInsets.all(espacio24),
+      padding: margenPantalla(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,8 +78,121 @@ class EquiposAdminPantalla extends ConsumerWidget {
 class _Tabla extends ConsumerWidget {
   final List<Equipo> lista;
   const _Tabla({required this.lista});
+
+  /// Botones de cada equipo; los mismos en la tabla y en las tarjetas.
+  List<Widget> _acciones(BuildContext context, WidgetRef ref, Equipo e) => [
+    TextButton(
+      onPressed: () => showDialog(
+        context: context,
+        builder: (_) => _DialogoQr(equipo: e, ref: ref),
+      ),
+      child: const Text('QR'),
+    ),
+    if (e.estado != EstadoEquipo.dadoDeBaja)
+      TextButton(
+        onPressed: () => showDialog(
+          context: context,
+          builder: (_) => _DialogoAsignar(equipo: e, ref: ref),
+        ),
+        child: const Text('Asignar'),
+      ),
+    if (e.asignadoA != null)
+      TextButton(
+        onPressed: () => _accion(context, ref, e, {
+          'estado': 'disponible',
+          'asignado_a': null,
+        }, '¿Devolver ${e.codigo}?'),
+        child: const Text('Devolver'),
+      ),
+    if (e.estado != EstadoEquipo.dadoDeBaja &&
+        e.estado != EstadoEquipo.asignado)
+      TextButton(
+        onPressed: () => _accion(context, ref, e, {
+          'estado': 'dado_de_baja',
+          'asignado_a': null,
+        }, '¿Dar de baja ${e.codigo}?'),
+        child: const Text('Baja'),
+      ),
+  ];
+
+  String _marcaModelo(Equipo e) => [
+    e.marca,
+    e.modelo,
+  ].whereType<String>().where((s) => s.isNotEmpty).join(' ');
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (esAngosto(context)) {
+      if (lista.isEmpty) {
+        return const Center(
+          child: Text(
+            'Aún no hay equipos',
+            style: TextStyle(color: colorTextoSecundario),
+          ),
+        );
+      }
+      return ListView.separated(
+        itemCount: lista.length,
+        separatorBuilder: (_, _) => const SizedBox(height: espacio12),
+        itemBuilder: (context, i) {
+          final e = lista[i];
+          return Material(
+            color: colorSuperficie,
+            shape: RoundedRectangleBorder(
+              side: const BorderSide(color: colorBorde),
+              borderRadius: BorderRadius.circular(radioTarjeta),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => context.go('/admin/equipos/${e.id}'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  espacio16,
+                  espacio16,
+                  espacio8,
+                  espacio8,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            e.codigo,
+                            style: const TextStyle(
+                              fontSize: tamano16,
+                              fontWeight: FontWeight.w600,
+                              color: colorPrimario,
+                            ),
+                          ),
+                        ),
+                        EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
+                        const SizedBox(width: espacio8),
+                      ],
+                    ),
+                    const SizedBox(height: espacio4),
+                    Text(
+                      [
+                        e.tipo,
+                        _marcaModelo(e),
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                      style: const TextStyle(color: colorTextoSecundario),
+                    ),
+                    if (e.asignadoNombre != null)
+                      Text(
+                        'Asignado a ${e.asignadoNombre}',
+                        style: const TextStyle(fontSize: tamano12),
+                      ),
+                    Wrap(spacing: 4, children: _acciones(context, ref, e)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: colorSuperficie,
@@ -113,57 +231,13 @@ class _Tabla extends ConsumerWidget {
                       onTap: () => context.go('/admin/equipos/${e.id}'),
                     ),
                     DataCell(Text(e.tipo)),
-                    DataCell(
-                      Text(
-                        [e.marca, e.modelo]
-                            .whereType<String>()
-                            .where((s) => s.isNotEmpty)
-                            .join(' '),
-                      ),
-                    ),
+                    DataCell(Text(_marcaModelo(e))),
                     DataCell(
                       EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
                     ),
                     DataCell(Text(e.asignadoNombre ?? '—')),
                     DataCell(
-                      Wrap(
-                        spacing: 4,
-                        children: [
-                          TextButton(
-                            onPressed: () => showDialog(
-                              context: context,
-                              builder: (_) => _DialogoQr(equipo: e, ref: ref),
-                            ),
-                            child: const Text('QR'),
-                          ),
-                          if (e.estado != EstadoEquipo.dadoDeBaja)
-                            TextButton(
-                              onPressed: () => showDialog(
-                                context: context,
-                                builder: (_) =>
-                                    _DialogoAsignar(equipo: e, ref: ref),
-                              ),
-                              child: const Text('Asignar'),
-                            ),
-                          if (e.asignadoA != null)
-                            TextButton(
-                              onPressed: () => _accion(context, ref, e, {
-                                'estado': 'disponible',
-                                'asignado_a': null,
-                              }, '¿Devolver ${e.codigo}?'),
-                              child: const Text('Devolver'),
-                            ),
-                          if (e.estado != EstadoEquipo.dadoDeBaja &&
-                              e.estado != EstadoEquipo.asignado)
-                            TextButton(
-                              onPressed: () => _accion(context, ref, e, {
-                                'estado': 'dado_de_baja',
-                                'asignado_a': null,
-                              }, '¿Dar de baja ${e.codigo}?'),
-                              child: const Text('Baja'),
-                            ),
-                        ],
-                      ),
+                      Wrap(spacing: 4, children: _acciones(context, ref, e)),
                     ),
                   ],
                 ),
@@ -464,14 +538,20 @@ class _DialogoQr extends StatelessWidget {
         ),
         FilledButton(
           onPressed: () => guardarQrPng(context, ref, equipo),
-          child: const Text('Guardar PNG'),
+          child: Text(textoGuardarQr),
         ),
       ],
     );
   }
 }
 
-/// Descarga el PNG del backend y lo guarda donde elija el admin (RF-03).
+/// Texto del botón: en el celular no hay "Guardar como", se comparte.
+String get textoGuardarQr =>
+    esPlataformaEscritorio() ? 'Guardar PNG' : 'Compartir QR';
+
+/// Descarga el PNG del backend (RF-03).
+/// - Escritorio: lo guarda donde elija el admin.
+/// - Celular: abre el menú de compartir (WhatsApp, Drive, imprimir...).
 /// Usada por el diálogo QR y por el detalle del equipo.
 Future<void> guardarQrPng(
   BuildContext context,
@@ -480,6 +560,18 @@ Future<void> guardarQrPng(
 ) async {
   try {
     final bytes = await ref.read(equiposRepoProvider).qrPng(equipo.id);
+    if (!esPlataformaEscritorio()) {
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(Uint8List.fromList(bytes), mimeType: 'image/png'),
+          ],
+          fileNameOverrides: ['${equipo.codigo}.png'],
+          title: 'QR ${equipo.codigo}',
+        ),
+      );
+      return;
+    }
     final loc = await getSaveLocation(
       suggestedName: '${equipo.codigo}.png',
       acceptedTypeGroups: const [

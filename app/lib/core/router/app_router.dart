@@ -61,6 +61,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return LayoutAdminEscritorio(
             indice: idx < 0 ? 0 : idx,
             alSeleccionar: (i) => context.go(secciones[i]),
+            enDetalle: idx > 0 && loc != secciones[idx],
             child: child,
           );
         },

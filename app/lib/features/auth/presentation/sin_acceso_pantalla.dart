@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/tema/tokens.dart';
-import '../domain/perfil.dart';
 import 'sesion_provider.dart';
 
 /// Muestra mensaje de acceso denegado y cierre de sesión. Usada por router (RF-01).
@@ -21,10 +20,7 @@ class SinAccesoPantalla extends ConsumerWidget {
 
     String mensaje = estado.mensaje ?? 'No tienes acceso a esta aplicación.';
     if (perfil != null) {
-      if (perfil.rol == Rol.admin && !esEscritorio) {
-        mensaje =
-            'Esta cuenta de administrador debe usar la aplicación de escritorio.';
-      }
+      mensaje = 'Tu cuenta no tiene acceso a esta sección.';
     }
 
     final card = Card(

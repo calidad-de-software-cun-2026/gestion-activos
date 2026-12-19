@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_ticket.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
 import 'tickets_providers.dart';
@@ -48,8 +49,9 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
   @override
   Widget build(BuildContext context) {
     final tickets = ref.watch(ticketsAdminProvider);
+    final angosto = esAngosto(context);
     return Padding(
-      padding: const EdgeInsets.all(espacio24),
+      padding: margenPantalla(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -58,10 +60,13 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
             style: TextStyle(fontSize: tamano24, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: espacio16),
-          Row(
+          Wrap(
+            spacing: espacio12,
+            runSpacing: espacio8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               SizedBox(
-                width: 320,
+                width: angosto ? double.infinity : 320,
                 child: TextField(
                   onChanged: (v) => setState(() => _busqueda = v),
                   decoration: const InputDecoration(
@@ -72,7 +77,6 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
                   ),
                 ),
               ),
-              const SizedBox(width: espacio12),
               DropdownButton<FiltroTickets>(
                 value: _filtro,
                 onChanged: (f) => setState(() => _filtro = f ?? _filtro),
@@ -109,6 +113,17 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
                     child: Text(
                       'No hay tickets con estos filtros',
                       style: TextStyle(color: colorTextoSecundario),
+                    ),
+                  );
+                }
+                if (angosto) {
+                  return ListView.separated(
+                    itemCount: filas.length,
+                    separatorBuilder: (_, _) =>
+                        const SizedBox(height: espacio12),
+                    itemBuilder: (context, i) => TarjetaTicket(
+                      ticket: filas[i],
+                      onTap: () => context.go('/admin/tickets/${filas[i].id}'),
                     ),
                   );
                 }

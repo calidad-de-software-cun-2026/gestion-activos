@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
 import 'boton_asignar_auto.dart';
@@ -97,7 +98,7 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
         ),
       ),
       data: (t) => SingleChildScrollView(
-        padding: const EdgeInsets.all(espacio24),
+        padding: margenPantalla(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -107,7 +108,12 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
               label: const Text('Tickets'),
             ),
             const SizedBox(height: espacio8),
-            Row(
+            // Título y acciones: en el celular las acciones bajan a otra línea.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: espacio8,
+              runSpacing: espacio8,
               children: [
                 Text(
                   'Ticket ${t.equipoCodigo ?? ''}',
@@ -116,55 +122,73 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const Spacer(),
-                if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
-                  BotonAsignarAuto(ticketId: t.id),
-                for (final a in accionesAdmin(t.estado))
-                  Padding(
-                    padding: const EdgeInsets.only(left: espacio8),
-                    child: a == AccionAdmin.descartar
-                        ? OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: colorError,
+                Wrap(
+                  spacing: espacio8,
+                  runSpacing: espacio8,
+                  children: [
+                    if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
+                      BotonAsignarAuto(ticketId: t.id),
+                    for (final a in accionesAdmin(t.estado))
+                      a == AccionAdmin.descartar
+                          ? OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: colorError,
+                              ),
+                              onPressed: () => _ejecutar(context, ref, t, a),
+                              child: Text(etiquetaAccionAdmin(a)),
+                            )
+                          : FilledButton.tonal(
+                              onPressed: () => _ejecutar(context, ref, t, a),
+                              child: Text(etiquetaAccionAdmin(a)),
                             ),
-                            onPressed: () => _ejecutar(context, ref, t, a),
-                            child: Text(etiquetaAccionAdmin(a)),
-                          )
-                        : FilledButton.tonal(
-                            onPressed: () => _ejecutar(context, ref, t, a),
-                            child: Text(etiquetaAccionAdmin(a)),
-                          ),
-                  ),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: espacio24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      ResumenReporte(ticket: t),
-                      const SizedBox(height: espacio16),
-                      AtencionLectura(ticket: t),
-                      const SizedBox(height: espacio16),
-                      FotosTicket(ticketId: t.id),
-                    ],
+            // En el celular las dos columnas se apilan.
+            if (esAngosto(context))
+              Column(
+                children: [
+                  ResumenReporte(ticket: t),
+                  const SizedBox(height: espacio16),
+                  _Prioridad(ticket: t),
+                  const SizedBox(height: espacio16),
+                  AtencionLectura(ticket: t),
+                  const SizedBox(height: espacio16),
+                  FotosTicket(ticketId: t.id),
+                  const SizedBox(height: espacio16),
+                  SeguimientoTicket(ticketId: t.id),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: [
+                        ResumenReporte(ticket: t),
+                        const SizedBox(height: espacio16),
+                        AtencionLectura(ticket: t),
+                        const SizedBox(height: espacio16),
+                        FotosTicket(ticketId: t.id),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: espacio24),
-                SizedBox(
-                  width: 340,
-                  child: Column(
-                    children: [
-                      _Prioridad(ticket: t),
-                      const SizedBox(height: espacio16),
-                      SeguimientoTicket(ticketId: t.id),
-                    ],
+                  const SizedBox(width: espacio24),
+                  SizedBox(
+                    width: 340,
+                    child: Column(
+                      children: [
+                        _Prioridad(ticket: t),
+                        const SizedBox(height: espacio16),
+                        SeguimientoTicket(ticketId: t.id),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
