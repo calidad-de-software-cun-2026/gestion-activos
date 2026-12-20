@@ -9,6 +9,16 @@ export const LIMITE_LISTA = 500;
 /** Columnas y relaciones que necesita la web para pintar un equipo. */
 const SELECT_EQUIPO = '*, asignado:perfiles!equipos_asignado_a_fkey(nombre)';
 
+/** Escapa comodines de ILIKE para que la búsqueda trate %, _ y \ como texto literal. */
+function escaparLike(valor: string): string {
+  return valor.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/** Quita caracteres que rompen la sintaxis .or() de PostgREST y aplica escape ILIKE. */
+function sanitizarTextoOr(valor: string): string {
+  return escaparLike(valor.replace(/[,()"]/g, ''));
+}
+
 export type EstadoEquipo = 'disponible' | 'asignado' | 'en_mantenimiento' | 'dado_de_baja';
 export interface Equipo {
   id: string;
@@ -84,7 +94,7 @@ export async function listarEquipos(
   const texto = filtros.busqueda?.trim();
   if (texto) {
     // PostgREST interpreta comas, paréntesis y comillas como sintaxis: los quitamos del texto libre.
-    const limpio = texto.replace(/[,()"]/g, '');
+    const limpio = sanitizarTextoOr(texto);
     if (limpio) {
       consulta = consulta.or(
         `codigo.ilike.%${limpio}%,serial.ilike.%${limpio}%,marca.ilike.%${limpio}%,modelo.ilike.%${limpio}%,tipo.ilike.%${limpio}%`,

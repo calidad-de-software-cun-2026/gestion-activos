@@ -59,14 +59,26 @@ def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: st
 
     # Update condicional: si entre el select y este update el ticket se cerró o
     # modificó, no se devuelve fila y se informa el conflicto (evita TOCTOU).
-    res_up = (
-        supabase_admin.table("tickets")
-        .update({"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id})
-        .eq("id", ticket_id)
-        .in_("estado", ESTADOS_EDITABLES)
-        .select()
-        .execute()
-    )
+    # La capacidad también se valida en BD (trigger 0020) para cubrir carreras.
+    try:
+        res_up = (
+            supabase_admin.table("tickets")
+            .update(
+                {"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id}
+            )
+            .eq("id", ticket_id)
+            .in_("estado", ESTADOS_EDITABLES)
+            .select()
+            .execute()
+        )
+    except Exception as exc:
+        mensaje = str(getattr(exc, "message", "") or exc).lower()
+        if "tickets activos" in mensaje and "máximo" in mensaje:
+            raise ErrorDeNegocio(
+                f"El técnico ya tiene {MAX_TICKETS_ACTIVOS} tickets activos (máximo permitido)",
+                409,
+            ) from exc
+        raise
 
     if not res_up.data:
         raise ErrorDeNegocio("El ticket ya fue cerrado o modificado", 409)

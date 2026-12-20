@@ -22,6 +22,8 @@ class Configuracion(BaseSettings):
     habilitar_docs: bool = False
     # Segundos que se guarda un perfil ya validado (0 desactiva la caché).
     cache_perfiles_segundos: float = 30.0
+    # Confiar headers de proxy (X-Forwarded-For/Real-IP) solo detrás de proxy conocido.
+    confiar_headers_proxy: bool = False
 
 
 def obtener_configuracion() -> Configuracion:

@@ -42,13 +42,10 @@ export async function obtenerPerfil(usuarioId: string): Promise<Perfil | null> {
 }
 
 /** Cambia la contraseña y quita la marca de cambio obligatorio. Usada al primer ingreso. */
-export async function cambiarContrasena(usuarioId: string, nueva: string) {
-  const { error } = await supabase.auth.updateUser({ password: nueva });
-  if (error) throw error;
-
-  const { error: errorPerfil } = await supabase
-    .from('perfiles')
-    .update({ debe_cambiar_contrasena: false })
-    .eq('id', usuarioId);
-  if (errorPerfil) throw errorPerfil;
+export async function cambiarContrasena(_usuarioId: string, nueva: string) {
+  const { llamarApi } = await import('../../core/api');
+  await llamarApi<{ ok: boolean }>('/mi/contrasena', {
+    method: 'POST',
+    body: JSON.stringify({ contrasena_nueva: nueva }),
+  });
 }

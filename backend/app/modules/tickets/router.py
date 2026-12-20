@@ -43,3 +43,13 @@ def listar_carga_tecnicos(
     # Lazy: antes de mostrar la carga, devolvemos a la cola los tickets vencidos.
     service.devolver_tickets_vencidos(supabase_admin)
     return service.listar_carga_tecnicos(supabase_admin)
+
+
+@router.post("/devolver-vencidos")
+def devolver_vencidos(
+    _admin=Depends(requiere_rol("admin")),
+    supabase_admin=Depends(obtener_supabase_admin),
+):
+    """Devuelve a la cola los tickets en proceso vencidos (lazy, solo admin)."""
+    cantidad = service.devolver_tickets_vencidos(supabase_admin)
+    return {"devueltos": cantidad}

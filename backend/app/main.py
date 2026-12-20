@@ -24,14 +24,14 @@ TAMANO_MAXIMO_CUERPO = 1024 * 1024
 RUTA_SALUD = "/salud"
 
 
-def _ip_cliente(request: Request) -> str:
-    """Devuelve la IP real del cliente según el proxy de despliegue."""
+def _ip_cliente(request: Request, confiar_headers_proxy: bool) -> str:
+    """Devuelve la IP del cliente. Solo confía en headers de proxy si se habilita."""
 
-    # Vercel escribe estos encabezados y descarta los del cliente.
-    for encabezado in ("x-vercel-forwarded-for", "x-real-ip"):
-        valor = request.headers.get(encabezado)
-        if valor:
-            return valor.split(",")[0].strip()
+    if confiar_headers_proxy:
+        for encabezado in ("x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"):
+            valor = request.headers.get(encabezado)
+            if valor:
+                return valor.split(",")[0].strip()
 
     return request.client.host if request.client else "desconocida"
 
@@ -64,7 +64,7 @@ def _respuesta_error(request: Request, codigo: int, detalle: str, request_id: st
 
 
 def _cuerpo_demasiado_grande(request: Request) -> bool:
-    """Comprueba el tamaño declarado del cuerpo. Vercel además corta en 4,5 MB."""
+    """Comprueba tamaño declarado del cuerpo (defensa rápida)."""
 
     contenido_largo = request.headers.get("content-length")
     if not contenido_largo:
@@ -73,6 +73,45 @@ def _cuerpo_demasiado_grande(request: Request) -> bool:
         return int(contenido_largo) > TAMANO_MAXIMO_CUERPO
     except ValueError:
         return False
+
+
+def _content_length_invalido(request: Request) -> bool:
+    contenido_largo = request.headers.get("content-length")
+    if not contenido_largo:
+        return False
+    try:
+        int(contenido_largo)
+        return False
+    except ValueError:
+        return True
+
+
+async def _cuerpo_excede_limite(request: Request, maximo: int) -> bool:
+    """Valida tamaño de cuerpo. Si lee el stream (chunked/sin length), lo reinyecta."""
+
+    if _cuerpo_demasiado_grande(request):
+        return True
+
+    # Con Content-Length válido y dentro del límite, no consumimos el body.
+    if request.headers.get("content-length") and not _content_length_invalido(request):
+        return False
+
+    # Sin Content-Length (chunked) o header inválido: leer acotado y reinyectar.
+    trozos: list[bytes] = []
+    leidos = 0
+    async for trozo in request.stream():
+        leidos += len(trozo)
+        if leidos > maximo:
+            return True
+        trozos.append(trozo)
+    body = b"".join(trozos)
+
+    async def receive() -> dict:
+        return {"type": "http.request", "body": body, "more_body": False}
+
+    request._receive = receive  # type: ignore[attr-defined]
+    request._body = body  # type: ignore[attr-defined]
+    return False
 
 
 def crear_app() -> FastAPI:
@@ -94,7 +133,9 @@ def crear_app() -> FastAPI:
 
         request_id = uuid4().hex
 
-        if _cuerpo_demasiado_grande(request):
+        if request.method in {"POST", "PUT", "PATCH"} and await _cuerpo_excede_limite(
+            request, TAMANO_MAXIMO_CUERPO
+        ):
             return _respuesta_error(
                 request,
                 status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
@@ -103,7 +144,9 @@ def crear_app() -> FastAPI:
             )
 
         # El endpoint de salud queda exento de rate limiting (monitoreo).
-        if request.url.path != RUTA_SALUD and not limitador.permitir(_ip_cliente(request)):
+        if request.url.path != RUTA_SALUD and not limitador.permitir(
+            _ip_cliente(request, configuracion.confiar_headers_proxy)
+        ):
             return _respuesta_error(
                 request,
                 status.HTTP_429_TOO_MANY_REQUESTS,
