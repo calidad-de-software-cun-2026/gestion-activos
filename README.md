@@ -24,7 +24,6 @@ gestion-activos/
 ├── .github/
 │   └── pull_request_template.md
 ├── docs/
-│   ├── specs/
 │   ├── requisitos.md
 │   ├── modelo-datos.md
 │   └── pruebas/
@@ -86,7 +85,8 @@ pytest
 ### Web (`web/`)
 
 1. Copia `web/.env.example` a `web/.env` y completa valores.
-2. Instala y ejecuta:
+2. Usa Node 20.19 o superior (hay un `.nvmrc` con 22). ESLint 10, Vite 8 y Vitest 5 no corren con Node 18.
+3. Instala y ejecuta:
 
 ```bash
 cd web
@@ -94,7 +94,7 @@ npm install
 npm run dev
 ```
 
-3. Verificaciones:
+4. Verificaciones:
 
 ```bash
 npm run lint
@@ -123,6 +123,13 @@ flutter analyze
 flutter test
 ```
 
+#### Firma del APK de Android
+
+El build de release no usa las llaves de depuración. Antes de compilar, copia
+`app/android/key.properties.example` como `app/android/key.properties` y completa
+las llaves. Ese archivo y los `.jks` están ignorados por Git. Si faltan, el build
+de release falla con un mensaje claro.
+
 ## Migraciones
 
 Aplicar en orden sobre una base de datos vacía:
@@ -136,11 +143,17 @@ Aplicar en orden sobre una base de datos vacía:
 7. `supabase/migrations/0007_permisos_roles.sql` — permisos explícitos de tabla para el backend (service_role); los proyectos nuevos de Supabase no los dan solos.
 8. `supabase/migrations/0008_tickets_descripcion.sql` — la descripción de un ticket tiene entre 10 y 1000 caracteres.
 9. `supabase/migrations/0009_mantenimientos_historial_reportes.sql` — reglas de mantenimientos, historial de un equipo y resumen para el dashboard.
-10. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
+10. `supabase/migrations/0010_refuerzo_rls.sql` — aislamiento de equipos y mantenimientos por rol.
+11. `supabase/migrations/0011_ticket_seguimiento_fecha.sql` — fecha de seguimiento de un ticket.
+12. `supabase/migrations/0012_equipo_observaciones.sql` — observaciones del equipo.
+13. `supabase/migrations/0013_corregir_reglas_tickets.sql` — restaura las reglas del flujo de tickets.
+14. `supabase/migrations/0014_corregir_seguimiento_tickets.sql` — permite resolver tickets y valida las rutas de fotos.
+15. `supabase/migrations/0015_proteger_perfiles.sql` — protege al último admin y las reglas de cambio de rol.
+16. `supabase/seed.sql` — datos de prueba (requiere usuarios creados previamente en Auth).
 
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
-11. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+17. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
 ## Despliegue
 
 | Parte | Dónde | URL |
@@ -152,6 +165,8 @@ Los usuarios de prueba deben crearse antes del seed con la API de administració
 Variables de entorno (se configuran en el panel de Vercel, nunca en el repo):
 - **Backend:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (sensible) y `CORS_ORIGENES` en JSON, por ejemplo `["https://gestion-activos-dun.vercel.app"]`.
 - **Web:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL del backend.
+
+**CSP de la web:** `web/vercel.json` limita `connect-src` a Supabase y a `https://gestion-activos-api.vercel.app`. Si cambia la URL del backend, actualiza la CSP en el mismo cambio.
 
 **Publicación automática:** cada unión a `main` publica en producción; cada rama con push crea una vista previa. Cada proyecto solo se vuelve a construir si cambió su carpeta (`web/` o `backend/`). En el backend, `index.py` expone la app para Vercel y `.vercelignore` deja fuera `.env`, las pruebas y `pyproject.toml` (si se sube, Vercel lo usa en lugar de `requirements.txt`).
 

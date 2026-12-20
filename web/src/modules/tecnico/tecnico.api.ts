@@ -1,32 +1,28 @@
 // Acciones del técnico en Supabase (igual que la app). Capa: módulo tecnico (RF-07, RF-09).
+import { extraerMensaje } from '../../core/api.helpers';
 import { supabase } from '../../core/supabase';
 import type { EstadoTicket } from '../tickets/tickets.api';
 import type { TipoMantenimiento } from '../mantenimientos/mantenimientos.api';
 
 const BUCKET = 'fotos-tickets';
 
-function error(e: unknown, respaldo: string) {
-  if (e && typeof e === 'object' && 'message' in e)
-    return String((e as { message: string }).message);
-  return respaldo;
-}
-
 export interface DatosAtencion {
   diagnostico: string;
   solucion: string;
   fecha_atencion: string | null;
+  fecha_seguimiento: string | null;
 }
 
 /** Guarda diagnóstico, solución y fecha sin cambiar el estado. */
 export async function guardarAtencion(ticketId: string, datos: DatosAtencion) {
   const { error: e } = await supabase.from('tickets').update(datos).eq('id', ticketId);
-  if (e) throw new Error(error(e, 'No se pudo guardar la atención'));
+  if (e) throw new Error(extraerMensaje(e, 'No se pudo guardar la atención'));
 }
 
 /** La BD valida que la transición sea permitida para el técnico. */
 export async function cambiarEstadoTecnico(ticketId: string, estado: EstadoTicket) {
   const { error: e } = await supabase.from('tickets').update({ estado }).eq('id', ticketId);
-  if (e) throw new Error(error(e, 'No se pudo cambiar el estado'));
+  if (e) throw new Error(extraerMensaje(e, 'No se pudo cambiar el estado'));
 }
 
 /** Sube la foto al bucket privado y registra la fila; si la BD la rechaza, borra el archivo. */
@@ -36,13 +32,13 @@ export async function subirFotoTicket(ticketId: string, archivo: File) {
   const { error: eSubida } = await supabase.storage
     .from(BUCKET)
     .upload(ruta, archivo, { contentType: archivo.type });
-  if (eSubida) throw new Error(error(eSubida, 'No se pudo subir la foto'));
+  if (eSubida) throw new Error(extraerMensaje(eSubida, 'No se pudo subir la foto'));
   const { error: eFila } = await supabase
     .from('ticket_fotos')
     .insert({ ticket_id: ticketId, ruta });
   if (eFila) {
     await supabase.storage.from(BUCKET).remove([ruta]);
-    throw new Error(error(eFila, 'No se pudo guardar la foto'));
+    throw new Error(extraerMensaje(eFila, 'No se pudo guardar la foto'));
   }
 }
 
@@ -69,6 +65,6 @@ export async function listarMisMantenimientos(
     .gte('fecha', desde)
     .order('fecha', { ascending: false })
     .order('creado_en', { ascending: false });
-  if (e) throw new Error(error(e, 'No se pudieron cargar tus mantenimientos'));
+  if (e) throw new Error(extraerMensaje(e, 'No se pudieron cargar tus mantenimientos'));
   return (data ?? []) as unknown as MantenimientoTecnico[];
 }

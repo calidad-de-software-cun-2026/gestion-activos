@@ -6,13 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { iniciales } from '../shared/layout/iniciales';
 
 vi.mock('../modules/tickets/useTickets', () => ({
-  useTickets: () => ({
-    data: [
-      { id: 't1', estado: 'abierto', tecnico_id: null },
-      { id: 't2', estado: 'abierto', tecnico_id: null },
-      { id: 't3', estado: 'asignado', tecnico_id: 'x' },
-    ],
-  }),
+  useContadorTickets: () => ({ data: 2 }),
 }));
 vi.mock('../modules/auth/auth.api', () => ({ cerrarSesion: vi.fn() }));
 

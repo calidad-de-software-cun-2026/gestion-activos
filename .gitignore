@@ -28,6 +28,11 @@ build/
 coverage/
 app/env.json
 
+# Firma de Android: las llaves no van al repositorio
+app/android/key.properties
+app/android/*.jks
+app/android/*.keystore
+
 # IDE
 .idea/
 .vscode/

@@ -1,0 +1,99 @@
+// Pantalla de cambio de contraseña obligatorio al primer ingreso.
+// Capa: módulo auth/presentación; usada en /cambiar-contrasena.
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Boxes } from 'lucide-react';
+import { cambiarContrasena } from './auth.api';
+import { inicioDeRol } from '../../core/rutasPorRol';
+import type { EstadoSesion } from './useSesion';
+import { Button } from '../../shared/ui/button';
+import { Card } from '../../shared/ui/card';
+import { Input } from '../../shared/ui/input';
+import { Label } from '../../shared/ui/label';
+
+const esquema = z
+  .object({
+    nueva: z.string().min(12, 'Usa al menos 12 caracteres'),
+    repetir: z.string().min(1, 'Repite la contraseña'),
+  })
+  .refine((d) => d.nueva === d.repetir, {
+    path: ['repetir'],
+    message: 'Las contraseñas no coinciden',
+  });
+
+type Datos = z.infer<typeof esquema>;
+
+/** Obliga a definir una contraseña propia antes de entrar. Usada por RutaProtegida. */
+export function CambiarContrasenaPagina({ estado }: { estado: EstadoSesion }) {
+  const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<Datos>({ resolver: zodResolver(esquema) });
+
+  const perfil = estado.perfil;
+  if (!perfil) return null;
+
+  const onSubmit = async (datos: Datos) => {
+    setErrorGeneral(null);
+    try {
+      await cambiarContrasena(perfil.id, datos.nueva);
+      // Recarga completa: vuelve a cargar el perfil ya sin la marca pendiente.
+      window.location.assign(inicioDeRol(perfil.rol));
+    } catch (e) {
+      setErrorGeneral(
+        e instanceof Error ? e.message : 'No se pudo cambiar la contraseña. Intenta de nuevo.',
+      );
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-primario-suave to-fondo-pagina px-4">
+      <Card className="entrar w-full max-w-[420px] p-8 shadow-[0_8px_24px_rgba(17,24,39,0.08)] sm:p-10">
+        <div className="mb-8">
+          <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-primario to-primario-hover text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]">
+            <Boxes size={24} aria-hidden />
+          </div>
+          <h1 className="mt-6 text-[26px] font-semibold text-texto">Cambia tu contraseña</h1>
+          <p className="mt-2 text-[14px] text-texto-secundario">
+            Es tu primer ingreso. Define una contraseña propia para continuar.
+          </p>
+        </div>
+
+        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+          <div>
+            <Label htmlFor="nueva">Contraseña nueva</Label>
+            <Input id="nueva" type="password" autoComplete="new-password" {...register('nueva')} />
+            {errors.nueva && <p className="mt-1 text-[12px] text-error">{errors.nueva.message}</p>}
+          </div>
+
+          <div>
+            <Label htmlFor="repetir">Repite la contraseña</Label>
+            <Input
+              id="repetir"
+              type="password"
+              autoComplete="new-password"
+              {...register('repetir')}
+            />
+            {errors.repetir && (
+              <p className="mt-1 text-[12px] text-error">{errors.repetir.message}</p>
+            )}
+          </div>
+
+          {errorGeneral && (
+            <p role="alert" className="text-[14px] text-error">
+              {errorGeneral}
+            </p>
+          )}
+
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Guardando...' : 'Guardar contraseña'}
+          </Button>
+        </form>
+      </Card>
+    </div>
+  );
+}

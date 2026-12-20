@@ -110,7 +110,7 @@ class _Tabla extends ConsumerWidget {
         onPressed: () => _accion(context, ref, e, {
           'estado': 'dado_de_baja',
           'asignado_a': null,
-        }, '¿Dar de baja ${e.codigo}?'),
+        }, '¿Dar de baja ${e.codigo}? Sus tickets abiertos se cerrarán automáticamente.'),
         child: const Text('Baja'),
       ),
   ];
@@ -296,13 +296,24 @@ class _DialogoCrear extends StatefulWidget {
 }
 
 class _DialogoCrearState extends State<_DialogoCrear> {
-  final tipo = TextEditingController(text: 'Portátil');
+  String tipoSel = tiposEquipo.first;
+  final tipoOtro = TextEditingController();
   final marca = TextEditingController();
   final modelo = TextEditingController();
   final serial = TextEditingController();
   final ubicacion = TextEditingController();
   String? error;
   bool cargando = false;
+  @override
+  void dispose() {
+    tipoOtro.dispose();
+    marca.dispose();
+    modelo.dispose();
+    serial.dispose();
+    ubicacion.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Nuevo equipo'),
@@ -311,10 +322,22 @@ class _DialogoCrearState extends State<_DialogoCrear> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
-            controller: tipo,
-            decoration: const InputDecoration(labelText: 'Tipo'),
+          DropdownButtonFormField<String>(
+            // ignore: deprecated_member_use
+            value: tipoSel,
+            decoration: const InputDecoration(labelText: 'Tipo de equipo'),
+            items: tiposEquipo
+                .map(
+                  (t) => DropdownMenuItem<String>(value: t, child: Text(t)),
+                )
+                .toList(),
+            onChanged: (v) => setState(() => tipoSel = v ?? tiposEquipo.first),
           ),
+          if (tipoSel == 'Otro')
+            TextField(
+              controller: tipoOtro,
+              decoration: const InputDecoration(labelText: '¿Cuál tipo?'),
+            ),
           TextField(
             controller: marca,
             decoration: const InputDecoration(labelText: 'Marca'),
@@ -366,25 +389,34 @@ class _DialogoCrearState extends State<_DialogoCrear> {
       cargando = true;
       error = null;
     });
+    final tipo = tipoSel == 'Otro' ? tipoOtro.text.trim() : tipoSel;
+    if (tipo.isEmpty) {
+      setState(() {
+        error = 'Escribe el tipo de equipo';
+        cargando = false;
+      });
+      return;
+    }
+    final navigator = Navigator.of(context);
     try {
       final eq = await widget.ref
           .read(equiposRepoProvider)
           .crear(
-            tipo: tipo.text.trim(),
+            tipo: tipo,
             marca: marca.text,
             modelo: modelo.text,
             serial: serial.text,
             ubicacion: ubicacion.text,
           );
       widget.ref.invalidate(equiposProvider);
-      if (mounted) {
-        Navigator.pop(context);
-        showDialog(
-          context: context,
-          builder: (_) => _DialogoQr(equipo: eq, ref: widget.ref),
-        );
-      }
+      if (!mounted) return;
+      navigator.pop();
+      showDialog(
+        context: navigator.context,
+        builder: (_) => _DialogoQr(equipo: eq, ref: widget.ref),
+      );
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         error = mensajeDeError(e);
         cargando = false;
@@ -402,15 +434,23 @@ class _DialogoAsignar extends StatefulWidget {
 }
 
 class _DialogoAsignarState extends State<_DialogoAsignar> {
+  late final Future<List<Map<String, dynamic>>> _empleados;
   String? empleadoId;
   String? error;
   bool cargando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _empleados = widget.ref.read(equiposRepoProvider).empleadosActivos();
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Asignar equipo'),
       content: FutureBuilder<List<Map<String, dynamic>>>(
-        future: widget.ref.read(equiposRepoProvider).empleadosActivos(),
+        future: _empleados,
         builder: (c, snap) {
           if (!snap.hasData) {
             return const SizedBox(
@@ -482,6 +522,7 @@ class _DialogoAsignarState extends State<_DialogoAsignar> {
       widget.ref.invalidate(equiposProvider);
       if (mounted) Navigator.pop(context);
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         error = mensajeDeError(e);
         cargando = false;

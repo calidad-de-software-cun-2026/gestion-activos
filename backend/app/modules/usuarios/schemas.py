@@ -15,7 +15,7 @@ class UsuarioCrear(BaseModel):
     nombre: str = Field(min_length=1)
     correo: EmailStr
     rol: RolUsuario
-    contrasena: str = Field(min_length=8)
+    contrasena: str = Field(min_length=12, max_length=128)
 
 
 class UsuarioActualizar(BaseModel):

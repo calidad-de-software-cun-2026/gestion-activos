@@ -57,12 +57,18 @@ export function DialogoAsignar({
             onChange={(e) => setTecnicoSel(e.target.value)}
           >
             <option value="">Selecciona un técnico</option>
-            {tecnicos.map((tec) => (
-              <option key={tec.id} value={tec.id}>
-                {tec.nombre} · {tec.activos} activos
-              </option>
-            ))}
+            {tecnicos.map((tec) => {
+              const lleno = !tec.disponible;
+              return (
+                <option key={tec.id} value={tec.id} disabled={lleno}>
+                  {tec.nombre} · {tec.activos}/4 activos{lleno ? ' (lleno)' : ''}
+                </option>
+              );
+            })}
           </Select>
+          <p className="mt-2 text-[12px] text-texto-secundario">
+            Los técnicos con 4 tickets activos (asignados o en proceso) no están disponibles.
+          </p>
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button variante="secundario" onClick={cerrar}>

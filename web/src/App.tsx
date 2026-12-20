@@ -13,6 +13,11 @@ const LoginPagina = lazy(() =>
 const SinAccesoPagina = lazy(() =>
   import('./modules/auth/SinAccesoPagina').then((m) => ({ default: m.SinAccesoPagina })),
 );
+const CambiarContrasenaPagina = lazy(() =>
+  import('./modules/auth/CambiarContrasenaPagina').then((m) => ({
+    default: m.CambiarContrasenaPagina,
+  })),
+);
 const InicioPagina = lazy(() =>
   import('./modules/inicio/InicioPagina').then((m) => ({ default: m.InicioPagina })),
 );
@@ -90,6 +95,12 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPagina estado={estado} />} />
             <Route path="/sin-acceso" element={<SinAccesoPagina estado={estado} />} />
+            <Route element={<RutaProtegida estado={estado} />}>
+              <Route
+                path="/cambiar-contrasena"
+                element={<CambiarContrasenaPagina estado={estado} />}
+              />
+            </Route>
             <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
               <Route element={layout}>
                 <Route

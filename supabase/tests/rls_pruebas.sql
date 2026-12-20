@@ -57,9 +57,10 @@ begin
   if v_count <> 0 then raise exception 'Caso 1 falló: el empleado ve tickets ajenos'; end if;
 
   -- Caso 2 (RF-05): el empleado no crea tickets a nombre de otra persona.
+  -- Se usa un equipo propio para que la regla de RLS (creado_por) sea la que bloquee.
   begin
     insert into public.tickets (equipo_id, creado_por, descripcion)
-    values ('10000000-0000-0000-0000-000000000006', v_otro, 'Intento inválido');
+    values ('10000000-0000-0000-0000-000000000001', v_otro, 'Intento inválido');
     raise exception 'Caso 2 falló: creó ticket con creado_por ajeno';
   exception when insufficient_privilege then null;  -- 42501: RLS lo bloqueó
   end;
@@ -90,6 +91,15 @@ begin
     raise exception 'Caso 22 falló: aceptó una descripción de 1 carácter';
   exception when raise_exception then
     if sqlerrm like 'Caso 22%' then raise; end if;
+  end;
+
+  -- Caso 33 (RF-05): el empleado solo reporta fallas de equipos asignados a él (EQ-0006 no es suyo).
+  begin
+    insert into public.tickets (equipo_id, creado_por, descripcion)
+    values ('10000000-0000-0000-0000-000000000006', v_empleado, 'Falla en equipo ajeno');
+    raise exception 'Caso 33 falló: reportó una falla de un equipo ajeno';
+  exception when raise_exception then
+    if sqlerrm like 'Caso 33%' then raise; end if;
   end;
 
   -- ---------- TÉCNICO ----------
@@ -190,8 +200,12 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_tecnico, 'role', 'authenticated')::text, true);
 
   -- Caso 19 (RF-07): no se marca resuelto sin diagnóstico y solución.
+  -- Se envía fecha_seguimiento para que este caso valide el diagnóstico/solución y no la
+  -- regla de fecha obligatoria del técnico (0013), que si no lo taparía.
   begin
-    update public.tickets set estado = 'resuelto', diagnostico = 'Falla de fuente', solucion = ' '
+    update public.tickets
+       set estado = 'resuelto', diagnostico = 'Falla de fuente', solucion = ' ',
+           fecha_seguimiento = current_date
      where id = t_en_proceso;
     raise exception 'Caso 19 falló: resolvió sin solución';
   exception when raise_exception then
@@ -319,7 +333,7 @@ begin
   begin perform 1 from public.ticket_fotos;   raise exception 'Caso 10 falló: anon lee ticket_fotos';   exception when insufficient_privilege then null; end;
   begin perform 1 from public.mantenimientos; raise exception 'Caso 10 falló: anon lee mantenimientos'; exception when insufficient_privilege then null; end;
 
-  raise notice 'TODAS LAS PRUEBAS RLS PASARON (32 casos)';
+  raise notice 'TODAS LAS PRUEBAS RLS PASARON (33 casos)';
 end;
 $$;
 

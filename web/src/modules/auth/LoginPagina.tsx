@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { iniciarSesion } from './auth.api';
+import { inicioDeRol } from '../../core/rutasPorRol';
 import type { EstadoSesion } from './useSesion';
 import { Button } from '../../shared/ui/button';
 import { Boxes } from 'lucide-react';
@@ -34,9 +35,8 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
     formState: { errors, isSubmitting },
   } = useForm<DatosLogin>({ resolver: zodResolver(esquemaLogin) });
 
-  if (estado.sesion && estado.perfil?.rol === 'admin') return <Navigate to="/" replace />;
-  if (estado.sesion && estado.perfil && estado.perfil.rol !== 'admin') {
-    return <Navigate to="/sin-acceso" replace />;
+  if (estado.sesion && estado.perfil) {
+    return <Navigate to={inicioDeRol(estado.perfil.rol)} replace />;
   }
 
   const onSubmit = async (datos: DatosLogin) => {

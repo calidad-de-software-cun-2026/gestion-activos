@@ -71,7 +71,8 @@ class FotosRepositorio {
       });
     } catch (_) {
       // Si la BD rechaza la fila (p. ej. ya hay 5) se intenta no dejar el archivo
-      // huérfano. Hoy solo el admin borra en Storage: si falla, se conserva el error original.
+      // huérfano. La política de Storage permite borrar dentro de la carpeta del
+      // ticket que el técnico está atendiendo (0014).
       try {
         await supabase.storage.from(_bucket).remove([ruta]);
       } catch (_) {}

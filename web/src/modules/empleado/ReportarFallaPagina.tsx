@@ -1,6 +1,6 @@
 // Reporte de una falla por el empleado en la web. Capa: módulo empleado (RF-05).
 // En la web no hay escáner: el empleado elige el equipo de su lista.
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
@@ -35,13 +35,23 @@ export function ReportarFallaPagina() {
   const [prioridad, setPrioridad] = useState<PrioridadTicket>('media');
   const [error, setError] = useState('');
 
-  const opciones = equiposReportables(equipos);
+  const opciones = useMemo(() => equiposReportables(equipos), [equipos]);
   const largo = descripcion.trim().length;
-  const valido = validarReporte(equipoId, descripcion) === null;
+  const equipoValido = opciones.some((e) => e.id === equipoId);
+  const valido = equipoValido && validarReporte(equipoId, descripcion) === null;
+
+  // Si el `?equipo=` de la URL no es un equipo reportable, se muestra el aviso
+  // y el selector vuelve a la opción vacía (sin modificar el estado).
+  const avisoEquipo =
+    !isLoading && equipoId !== '' && !equipoValido
+      ? 'El equipo indicado ya no está disponible para reportar.'
+      : '';
 
   const enviar = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    const fallo = validarReporte(equipoId, descripcion);
+    const fallo = !opciones.some((e) => e.id === equipoId)
+      ? 'Elige un equipo válido para reportar'
+      : validarReporte(equipoId, descripcion);
     if (fallo) return setError(fallo);
     setError('');
     try {
@@ -84,8 +94,11 @@ export function ReportarFallaPagina() {
               <Label htmlFor="equipo-reporte">Equipo</Label>
               <Select
                 id="equipo-reporte"
-                value={equipoId}
-                onChange={(e) => setEquipoId(e.target.value)}
+                value={equipoValido ? equipoId : ''}
+                onChange={(e) => {
+                  setEquipoId(e.target.value);
+                  setError('');
+                }}
               >
                 <option value="">Elige el equipo que falla</option>
                 {opciones.map((e) => (
@@ -126,7 +139,9 @@ export function ReportarFallaPagina() {
                 ]}
               />
             </div>
-            {error ? <p className="text-[14px] text-error">{error}</p> : null}
+            {error || avisoEquipo ? (
+              <p className="text-[14px] text-error">{error || avisoEquipo}</p>
+            ) : null}
             <Button type="submit" className="w-full" disabled={!valido || crear.isPending}>
               {crear.isPending ? 'Enviando...' : 'Enviar reporte'}
             </Button>
