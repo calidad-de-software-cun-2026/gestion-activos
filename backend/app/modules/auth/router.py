@@ -4,6 +4,9 @@
 from fastapi import APIRouter, Depends
 
 from app.core.seguridad import usuario_actual
+from app.core.supabase import obtener_supabase_admin
+from app.modules.auth import service
+from app.modules.auth.schemas import CambioContrasena
 
 router = APIRouter(prefix="", tags=["auth"])
 
@@ -17,3 +20,18 @@ def obtener_yo(perfil=Depends(usuario_actual)):
         "nombre": perfil["nombre"],
         "rol": perfil["rol"],
     }
+
+
+@router.post("/mi/contrasena")
+def cambiar_mi_contrasena(
+    datos: CambioContrasena,
+    perfil=Depends(usuario_actual),
+    supabase_admin=Depends(obtener_supabase_admin),
+):
+    """Cambia la contraseña propia y limpia la marca de primer ingreso."""
+
+    return service.cambiar_contrasena_propia(
+        supabase_admin,
+        perfil["id"],
+        datos.contrasena_nueva,
+    )

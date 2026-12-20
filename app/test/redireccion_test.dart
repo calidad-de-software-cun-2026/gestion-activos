@@ -5,193 +5,69 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gestion_activos/core/router/redireccion.dart';
 import 'package:gestion_activos/features/auth/domain/perfil.dart';
 
-Perfil perfil(String rol, {bool activo = true}) => Perfil(
-  id: 'u1',
-  nombre: 'Usuario',
-  rol: Rol.values.byName(rol),
-  activo: activo,
+Perfil perfil(String rol) =>
+    Perfil(id: 'u1', nombre: 'Usuario', rol: Rol.values.byName(rol), activo: true);
+
+/// Caso corto: perfil, ubicación y resultado esperado.
+String? redirige(
+  String ubicacion, {
+  String? rol,
+  bool sesionActiva = true,
+  bool cargando = false,
+  bool debeCambiarContrasena = false,
+}) => calcularRedireccion(
+  perfil: rol == null ? null : perfil(rol),
+  sesionActiva: sesionActiva,
+  ubicacion: ubicacion,
+  cargando: cargando,
+  debeCambiarContrasena: debeCambiarContrasena,
 );
 
 void main() {
   group('calcularRedireccion', () {
-    test('sin sesión va a login', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: false,
-          ubicacion: '/admin',
-          esEscritorio: true,
-        ),
-        '/login',
-      );
+    test('sin sesión va a login, salvo en login', () {
+      expect(redirige('/admin', sesionActiva: false), '/login');
+      expect(redirige('/admin/usuarios', sesionActiva: false), '/login');
+      expect(redirige('/login', sesionActiva: false), isNull);
     });
 
-    test('sin sesión en login permanece', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: false,
-          ubicacion: '/login',
-          esEscritorio: true,
-        ),
-        null,
-      );
+    test('sin sesión en sin-acceso se queda para ver el aviso', () {
+      expect(redirige('/sin-acceso', sesionActiva: false), isNull);
     });
 
-    test('sesión con perfil vacío va a login', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: true,
-          ubicacion: '/admin',
-          esEscritorio: true,
-        ),
-        '/login',
-      );
+    test('perfil vacío va a login, salvo en login o mientras carga', () {
+      expect(redirige('/admin'), '/login');
+      expect(redirige('/login'), isNull);
+      expect(redirige('/admin', cargando: true), isNull);
     });
 
-    test('perfil vacío en login permanece', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: true,
-        ),
-        null,
-      );
+    test('cada rol desde login va a su inicio', () {
+      expect(redirige('/login', rol: 'admin'), '/admin');
+      expect(redirige('/login', rol: 'tecnico'), '/tecnico');
+      expect(redirige('/login', rol: 'empleado'), '/empleado');
+      expect(redirige('/sin-acceso', rol: 'admin'), '/admin');
     });
 
-    test('admin en el celular va a /admin', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('admin'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: false,
-        ),
-        '/admin',
-      );
+    test('una ruta de otro rol se niega', () {
+      expect(redirige('/admin/usuarios', rol: 'empleado'), '/sin-acceso');
+      expect(redirige('/tecnico', rol: 'admin'), '/sin-acceso');
+      expect(redirige('/empleado/equipos', rol: 'tecnico'), '/sin-acceso');
     });
 
-    test('admin en el celular que quedó en sin-acceso vuelve a /admin', () {
+    test('usuario nuevo sin cambiar contraseña va a /cambiar-contrasena', () {
       expect(
-        calcularRedireccion(
-          perfil: perfil('admin'),
-          sesionActiva: true,
-          ubicacion: '/sin-acceso',
-          esEscritorio: false,
-        ),
-        '/admin',
+        redirige('/admin', rol: 'admin', debeCambiarContrasena: true),
+        '/cambiar-contrasena',
       );
-    });
-
-    test('tecnico en escritorio (Windows) va a /tecnico', () {
       expect(
-        calcularRedireccion(
-          perfil: perfil('tecnico'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: true,
-        ),
-        '/tecnico',
-      );
-    });
-
-    test('empleado en escritorio (Windows) va a /empleado', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('empleado'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: true,
-        ),
-        '/empleado',
-      );
-    });
-
-    test('empleado en escritorio no puede entrar a rutas del admin', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('empleado'),
-          sesionActiva: true,
-          ubicacion: '/admin/usuarios',
-          esEscritorio: true,
-        ),
-        '/sin-acceso',
-      );
-    });
-
-    test('admin en escritorio desde login va a /admin', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('admin'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: true,
-        ),
-        '/admin',
-      );
-    });
-
-    test('tecnico en móvil desde login va a /tecnico', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('tecnico'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: false,
-        ),
-        '/tecnico',
-      );
-    });
-
-    test('empleado en móvil desde login va a /empleado', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('empleado'),
-          sesionActiva: true,
-          ubicacion: '/login',
-          esEscritorio: false,
-        ),
-        '/empleado',
-      );
-    });
-
-    test('admin no puede entrar a ruta tecnico', () {
-      expect(
-        calcularRedireccion(
-          perfil: perfil('admin'),
-          sesionActiva: true,
-          ubicacion: '/tecnico',
-          esEscritorio: true,
-        ),
-        '/sin-acceso',
-      );
-    });
-    test('perfil cargándose en pantalla de admin no lo saca de ahí', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: true,
-          ubicacion: '/admin',
-          esEscritorio: true,
-          cargando: true,
-        ),
+        redirige('/cambiar-contrasena', rol: 'admin', debeCambiarContrasena: true),
         isNull,
       );
     });
 
-    test('sesión con perfil vacío ya cargado va a /login', () {
-      expect(
-        calcularRedireccion(
-          perfil: null,
-          sesionActiva: true,
-          ubicacion: '/admin',
-          esEscritorio: true,
-        ),
-        '/login',
-      );
+    test('usuario existente entra a su inicio sin cambiar contraseña', () {
+      expect(redirige('/admin', rol: 'admin'), isNull);
+      expect(redirige('/cambiar-contrasena', rol: 'admin'), '/admin');
     });
   });
 }

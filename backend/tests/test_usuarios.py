@@ -57,7 +57,7 @@ def test_crear_usuario_correo_repetido_devuelve_409(cliente, supabase_admin_mock
             "nombre": "Ana",
             "correo": "ana@example.com",
             "rol": "empleado",
-            "contrasena": "12345678",
+            "contrasena": "ClaveSegura123!",
         },
     )
     assert resp.status_code == 409
@@ -95,7 +95,7 @@ def test_crear_usuario_falla_perfil_borra_auth(cliente, supabase_admin_mock):
             "nombre": "Ana",
             "correo": "ana@example.com",
             "rol": "empleado",
-            "contrasena": "12345678",
+            "contrasena": "ClaveSegura123!",
         },
     )
     assert resp.status_code == 400

@@ -44,6 +44,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
           .read(sesionControllerProvider.notifier)
           .iniciarSesion(_correoCtrl.text.trim(), _contrasenaCtrl.text);
     } on AuthApiException catch (e) {
+      if (!mounted) return;
       // Solo las credenciales malas dicen "incorrectos"; lo demás muestra su causa real.
       setState(
         () => _error = e.code == 'invalid_credentials'
@@ -51,6 +52,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
             : 'No se pudo iniciar sesión (${e.code ?? e.statusCode}).',
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = mensajeDeError(e));
     } finally {
       if (mounted) setState(() => _cargando = false);

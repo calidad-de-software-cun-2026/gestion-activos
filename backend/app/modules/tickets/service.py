@@ -1,6 +1,25 @@
 # Servicio de tickets. Capa: módulo tickets (RF-06).
 from app.core.errores import ErrorDeNegocio, datos_de
 
+# Estados sobre los que todavía se puede escribir/actualizar un ticket.
+ESTADOS_EDITABLES = ["abierto", "asignado", "en_proceso"]
+# Máximo de tickets activos (asignado + en_proceso) que un técnico puede tener.
+MAX_TICKETS_ACTIVOS = 4
+# Horas máximas que un ticket puede quedar en proceso antes de volver a la cola.
+HORAS_VENCIMIENTO_TICKET = 4
+
+
+def _contar_activos_tecnico(supabase_admin, tecnico_id: str) -> int:
+    """Cuenta tickets activos (asignado o en_proceso) de un técnico."""
+    res = (
+        supabase_admin.table("tickets")
+        .select("id", count="exact", head=True)
+        .eq("tecnico_id", tecnico_id)
+        .in_("estado", ["asignado", "en_proceso"])
+        .execute()
+    )
+    return int(res.count or 0)
+
 
 def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: str):
     """Asigna/reasigna un ticket a un técnico activo (RF-06)."""
@@ -31,16 +50,38 @@ def asignar_ticket(supabase_admin, ticket_id: str, tecnico_id: str, admin_id: st
     if not tec or tec["rol"] != "tecnico" or not tec["activo"]:
         raise ErrorDeNegocio("El usuario no es un técnico activo", 409)
 
-    res_up = (
-        supabase_admin.table("tickets")
-        .update({"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id})
-        .eq("id", ticket_id)
-        .select()
-        .execute()
-    )
+    activos = _contar_activos_tecnico(supabase_admin, tecnico_id)
+    if activos >= MAX_TICKETS_ACTIVOS:
+        raise ErrorDeNegocio(
+            f"El técnico ya tiene {MAX_TICKETS_ACTIVOS} tickets activos (máximo permitido)",
+            409,
+        )
+
+    # Update condicional: si entre el select y este update el ticket se cerró o
+    # modificó, no se devuelve fila y se informa el conflicto (evita TOCTOU).
+    # La capacidad también se valida en BD (trigger 0020) para cubrir carreras.
+    try:
+        res_up = (
+            supabase_admin.table("tickets")
+            .update(
+                {"tecnico_id": tecnico_id, "estado": "asignado", "actualizado_por": admin_id}
+            )
+            .eq("id", ticket_id)
+            .in_("estado", ESTADOS_EDITABLES)
+            .select()
+            .execute()
+        )
+    except Exception as exc:
+        mensaje = str(getattr(exc, "message", "") or exc).lower()
+        if "tickets activos" in mensaje and "máximo" in mensaje:
+            raise ErrorDeNegocio(
+                f"El técnico ya tiene {MAX_TICKETS_ACTIVOS} tickets activos (máximo permitido)",
+                409,
+            ) from exc
+        raise
 
     if not res_up.data:
-        raise ErrorDeNegocio("No se pudo asignar el ticket", 409)
+        raise ErrorDeNegocio("El ticket ya fue cerrado o modificado", 409)
     return res_up.data[0]
 
 
@@ -73,24 +114,52 @@ def listar_carga_tecnicos(supabase_admin):
     resultado = []
     for tec in tecnicos:
         tid = tec["id"]
-        resultado.append({"id": tid, "nombre": tec["nombre"], "activos": carga.get(tid, 0)})
+        activos = carga.get(tid, 0)
+        resultado.append(
+            {
+                "id": tid,
+                "nombre": tec["nombre"],
+                "activos": activos,
+                "disponible": activos < MAX_TICKETS_ACTIVOS,
+            }
+        )
 
-    resultado.sort(key=lambda x: x["activos"])
+    resultado.sort(key=lambda x: (x["activos"], str(x.get("nombre", "")).lower()))
     return resultado
 
 
 def elegir_tecnico(cargas: list[dict]) -> dict | None:
     """Regla RF-12: el técnico activo con menos tickets activos;
 
-    si empatan, el primero por nombre.
+    si empatan, el primero por nombre. Solo considera técnicos con capacidad.
     """
-    if not cargas:
+    disponibles = [c for c in cargas if c.get("disponible", True)]
+    if not disponibles:
         return None
     cargas_ordenadas = sorted(
-        cargas,
+        disponibles,
         key=lambda x: (x.get("activos", 0), str(x.get("nombre", "")).lower()),
     )
     return cargas_ordenadas[0]
+
+
+def devolver_tickets_vencidos(supabase_admin, horas: int = HORAS_VENCIMIENTO_TICKET) -> int:
+    """Devuelve a la cola los tickets en proceso que superaron el plazo."""
+    try:
+        res = supabase_admin.rpc("devolver_tickets_vencidos", {"p_horas": horas}).execute()
+    except Exception:
+        # Si la migración aún no se aplicó, no rompemos la consulta.
+        return 0
+    dato = res.data
+    if isinstance(dato, int):
+        return dato
+    if isinstance(dato, list) and dato:
+        primero = dato[0]
+        if isinstance(primero, dict):
+            return int(primero.get("devolver_tickets_vencidos", 0) or 0)
+        if isinstance(primero, int):
+            return primero
+    return 0
 
 
 def asignar_automatico(supabase_admin, ticket_id: str, admin_id: str):
@@ -98,6 +167,8 @@ def asignar_automatico(supabase_admin, ticket_id: str, admin_id: str):
 
     al técnico con menos carga (RF-12).
     """
+    devolver_tickets_vencidos(supabase_admin)
+
     res_ticket = (
         supabase_admin.table("tickets")
         .select("id, estado, tecnico_id")
@@ -117,9 +188,15 @@ def asignar_automatico(supabase_admin, ticket_id: str, admin_id: str):
     cargas = listar_carga_tecnicos(supabase_admin)
     tecnico = elegir_tecnico(cargas)
     if not tecnico:
-        raise ErrorDeNegocio("No hay técnicos activos", 409)
+        raise ErrorDeNegocio("No hay técnicos con capacidad disponible", 409)
 
-    asignar_ticket(supabase_admin, ticket_id, tecnico["id"], admin_id)
+    asignado = asignar_ticket(supabase_admin, ticket_id, tecnico["id"], admin_id)
+
+    # Re-chequeo best-effort: confirma que la fila quedó efectivamente asignada.
+    estado_final = asignado.get("estado") if isinstance(asignado, dict) else None
+    if estado_final is not None and estado_final != "asignado":
+        raise ErrorDeNegocio("El ticket ya fue cerrado o modificado", 409)
+
     return {
         "ticket_id": ticket_id,
         "tecnico_id": tecnico["id"],

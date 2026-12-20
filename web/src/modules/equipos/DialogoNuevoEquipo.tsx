@@ -5,6 +5,8 @@ import { Button } from '../../shared/ui/button';
 import { Dialogo } from '../../shared/ui/dialogo';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
+import { Select } from '../../shared/ui/select';
+import { Textarea } from '../../shared/ui/textarea';
 import { useToast } from '../../shared/ui/toast';
 import { TIPOS_EQUIPO } from './equipos.constantes';
 import { useCrearEquipo } from './useEquipos';
@@ -16,8 +18,17 @@ const crearSchema = z.object({
   modelo: z.string().optional(),
   serial: z.string().optional(),
   ubicacion: z.string().optional(),
+  observaciones: z.string().optional(),
 });
-const FORM_VACIO = { tipo: 'Portátil', marca: '', modelo: '', serial: '', ubicacion: '' };
+const FORM_VACIO = {
+  tipo: 'Portátil',
+  tipoOtro: '',
+  marca: '',
+  modelo: '',
+  serial: '',
+  ubicacion: '',
+  observaciones: '',
+};
 
 /** Crea un equipo y avisa al padre para mostrar su QR. Usada por EquiposPagina. */
 export function DialogoNuevoEquipo({
@@ -41,7 +52,11 @@ export function DialogoNuevoEquipo({
   };
 
   const guardar = async () => {
-    const parsed = crearSchema.safeParse(form);
+    const datosParaValidar = {
+      ...form,
+      tipo: form.tipo === 'Otro' ? form.tipoOtro : form.tipo,
+    };
+    const parsed = crearSchema.safeParse(datosParaValidar);
     if (!parsed.success) {
       const errs: Record<string, string> = {};
       parsed.error.issues.forEach((i) => {
@@ -74,20 +89,32 @@ export function DialogoNuevoEquipo({
   return (
     <Dialogo abierto={abierto} titulo="Nuevo equipo" onCerrar={cerrar}>
       <div className="space-y-4">
-        <div>
-          <Label htmlFor="e-tipo">Tipo</Label>
-          <Input
-            id="e-tipo"
-            list="tipos-equipo"
-            value={form.tipo}
-            onChange={(e) => setForm({ ...form, tipo: e.target.value })}
-          />
-          <datalist id="tipos-equipo">
-            {TIPOS_EQUIPO.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-          {errores.tipo ? <p className="mt-1 text-[12px] text-error">{errores.tipo}</p> : null}
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label htmlFor="e-tipo">Tipo de equipo</Label>
+            <Select
+              id="e-tipo"
+              value={form.tipo}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value })}
+            >
+              {TIPOS_EQUIPO.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </Select>
+          </div>
+          {form.tipo === 'Otro' && (
+            <div className="animate-in fade-in slide-in-from-left-1 duration-200">
+              <Label htmlFor="e-tipo-otro">¿Cuál tipo?</Label>
+              <Input
+                id="e-tipo-otro"
+                placeholder="Ej: Servidor"
+                value={form.tipoOtro}
+                onChange={(e) => setForm({ ...form, tipoOtro: e.target.value })}
+              />
+            </div>
+          )}
         </div>
         <div className="grid grid-cols-2 gap-3">
           {campo('marca', 'Marca')}
@@ -97,10 +124,25 @@ export function DialogoNuevoEquipo({
           {campo('serial', 'Serial')}
           {campo('ubicacion', 'Ubicación')}
         </div>
+        <div>
+          <Label htmlFor="e-observaciones">Observaciones (detalles o daños)</Label>
+          <Textarea
+            id="e-observaciones"
+            rows={3}
+            placeholder="Ej: Equipo de segunda, pantalla con rayón leve..."
+            value={form.observaciones}
+            onChange={(e) => setForm({ ...form, observaciones: e.target.value })}
+          />
+        </div>
         <p className="text-[12px] text-texto-secundario">
           El código se genera automáticamente al guardar.
         </p>
-        <div className="flex justify-end gap-2">
+        {Object.keys(errores).length > 0 ? (
+          <p role="alert" className="text-[12px] text-error">
+            {Object.values(errores).join(' ')}
+          </p>
+        ) : null}
+        <div className="flex justify-end gap-2 pt-2">
           <Button variante="secundario" onClick={cerrar}>
             Cancelar
           </Button>

@@ -1,22 +1,20 @@
 // Página de inicio del panel admin. Capa: módulo inicio (RF-05, RF-11).
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
-import { useTickets } from '../tickets/useTickets';
+import { useResumenAdmin } from '../tickets/useTickets';
 import type { Perfil } from '../auth/auth.api';
 import { DashboardReportes } from '../reportes/DashboardReportes';
 import { periodoDesdeUrl } from '../reportes/reportes.formato';
 
 /** Página de inicio del panel administrador. */
 export function InicioPagina({ perfil }: { perfil: Perfil }) {
-  const { data: tickets = [] } = useTickets();
+  const { data: resumen } = useResumenAdmin();
   const [params, setParams] = useSearchParams();
   const dias = periodoDesdeUrl(params.get('dias'));
 
-  const sinAsignar = tickets.filter((t) => t.estado === 'abierto' && !t.tecnico_id).length;
-  const enProceso = tickets.filter(
-    (t) => t.estado === 'en_proceso' || t.estado === 'asignado',
-  ).length;
-  const resueltosPorCerrar = tickets.filter((t) => t.estado === 'resuelto').length;
+  const sinAsignar = resumen?.sinAsignar ?? 0;
+  const enProceso = resumen?.enProceso ?? 0;
+  const resueltosPorCerrar = resumen?.resueltosPorCerrar ?? 0;
 
   return (
     <div>

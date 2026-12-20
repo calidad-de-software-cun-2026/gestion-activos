@@ -1,9 +1,13 @@
 # Errores de negocio del backend.
 # Capa: core; usada por services y manejador global en main.
 
+import logging
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from postgrest.exceptions import APIError
+
+logger = logging.getLogger(__name__)
 
 
 class ErrorDeNegocio(Exception):
@@ -38,7 +42,15 @@ async def manejar_error_de_bd(_request: Request, exc: APIError) -> JSONResponse:
     """
 
     if exc.code == "P0001" and exc.message:
+        logger.warning("Regla de negocio de BD (%s): %s", exc.code, exc.message)
         return JSONResponse(status_code=409, content={"detail": exc.message})
+
+    # El detalle real queda en los logs del servidor; al cliente no se expone.
+    logger.error(
+        "Error de base de datos no controlado: %s",
+        exc,
+        exc_info=(type(exc), exc, exc.__traceback__),
+    )
     return JSONResponse(
         status_code=503,
         content={"detail": "No se pudo completar la operación en la base de datos"},
