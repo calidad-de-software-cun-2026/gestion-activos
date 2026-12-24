@@ -4,6 +4,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import type { EstadoSesion } from '../modules/auth/useSesion';
 import { inicioDeRol } from './rutasPorRol';
+import { CargandoPantalla } from '../shared/ui/CargandoPantalla';
 
 /** Ruta donde el usuario cambia su contraseña obligatoria. */
 export const RUTA_CAMBIO_CONTRASENA = '/cambiar-contrasena';
@@ -19,7 +20,7 @@ export function RutaProtegida({
   const { pathname } = useLocation();
 
   if (estado.cargando) {
-    return <div className="p-8 text-texto-secundario">Cargando...</div>;
+    return <CargandoPantalla />;
   }
 
   if (!estado.sesion) {

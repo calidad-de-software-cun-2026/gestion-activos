@@ -4,13 +4,13 @@ Sistema para registrar activos, asignarlos, gestionar tickets de soporte con fot
 
 ## Stack
 
-| Capa | Tecnología | Carpeta |
-|---|---|---|
-| Base de datos, auth y archivos | Supabase (PostgreSQL, Auth, Storage, RLS) | `supabase/` |
-| Backend | Python 3.12 + FastAPI | `backend/` |
-| Web (admin, técnico y empleado) | React 18 + Vite + TypeScript | `web/` |
-| Móvil (los 3 roles) | Flutter 3 (Android) | `app/` |
-| Escritorio (los 3 roles) | Flutter 3 (Windows), misma app | `app/` |
+| Capa                            | Tecnología                                | Carpeta     |
+| ------------------------------- | ----------------------------------------- | ----------- |
+| Base de datos, auth y archivos  | Supabase (PostgreSQL, Auth, Storage, RLS) | `supabase/` |
+| Backend                         | Python 3.12 + FastAPI                     | `backend/`  |
+| Web (admin, técnico y empleado) | React 18 + Vite + TypeScript              | `web/`      |
+| Móvil (los 3 roles)             | Flutter 3 (Android)                       | `app/`      |
+| Escritorio (los 3 roles)        | Flutter 3 (Windows), misma app            | `app/`      |
 
 La guía de estilo visual está en `docs/diseno/guia-estilo-visual.xlsx`.
 
@@ -38,6 +38,7 @@ gestion-activos/
 │   │   ├── 0007_permisos_roles.sql
 │   │   ├── 0008_tickets_descripcion.sql
 │   │   └── 0009_mantenimientos_historial_reportes.sql
+│   │   └── ....
 │   ├── tests/
 │   │   └── rls_pruebas.sql
 │   └── seed.sql
@@ -154,15 +155,17 @@ Aplicar en orden sobre una base de datos vacía:
 Los usuarios de prueba deben crearse antes del seed con la API de administración de Supabase.
 
 17. `supabase/tests/rls_pruebas.sql` — pruebas de seguridad. Corre en una transacción y no deja cambios; al final debe mostrar `TODAS LAS PRUEBAS RLS PASARON`.
+
 ## Despliegue
 
-| Parte | Dónde | URL |
-|---|---|---|
-| Base de datos, Auth y Storage | Supabase (cuenta de la CUN) | `https://mljohxcttimsesgshvfc.supabase.co` |
-| Backend (FastAPI) | Vercel, proyecto `gestion-activos-api` (raíz `backend/`) | https://gestion-activos-api.vercel.app |
-| Web (React) | Vercel, proyecto `gestion-activos` (raíz `web/`) | https://gestion-activos-dun.vercel.app |
+| Parte                         | Dónde                                                    | URL                                        |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------ |
+| Base de datos, Auth y Storage | Supabase (cuenta de la CUN)                              | `https://mljohxcttimsesgshvfc.supabase.co` |
+| Backend (FastAPI)             | Vercel, proyecto `gestion-activos-api` (raíz `backend/`) | https://gestion-activos-api.vercel.app     |
+| Web (React)                   | Vercel, proyecto `gestion-activos` (raíz `web/`)         | https://gestion-activos-dun.vercel.app     |
 
 Variables de entorno (se configuran en el panel de Vercel, nunca en el repo):
+
 - **Backend:** `SUPABASE_URL`, `SUPABASE_SECRET_KEY` (sensible) y `CORS_ORIGENES` en JSON, por ejemplo `["https://gestion-activos-dun.vercel.app"]`.
 - **Web:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` y `VITE_API_URL` con la URL del backend.
 

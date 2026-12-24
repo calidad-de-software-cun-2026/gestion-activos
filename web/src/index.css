@@ -123,6 +123,45 @@ h3 {
   }
 }
 
+/* Estado de carga: pulso de marca, liviano (solo opacity/transform). */
+@keyframes pulso-marca {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.cargando-marca {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--primario-suave);
+  display: grid;
+  place-items: center;
+}
+
+.cargando-marca::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--primario);
+  animation: pulso-marca 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cargando-marca::after {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
 /* Menú de pantallas pequeñas: se desliza de lado, sin barra de scroll y con bordes difuminados. */
 .menu-deslizable {
   scrollbar-width: none;

@@ -99,7 +99,7 @@ class AppGestionActivos extends ConsumerWidget {
     });
 
     return MaterialApp.router(
-      title: 'Gestión de Activos',
+      title: 'CunDesk',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _mensajero,
       theme: construirTema(esEscritorio: esEscritorio),

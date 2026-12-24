@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RutaProtegida } from './core/RutaProtegida';
 import { ProveedorToast } from './shared/ui/toast';
+import { CargandoPantalla } from './shared/ui/CargandoPantalla';
 import { useSesion } from './modules/auth/useSesion';
 import { LayoutPrincipal } from './shared/layout/LayoutPrincipal';
 
@@ -81,7 +82,7 @@ const HistorialEquipoPagina = lazy(() =>
 );
 
 function Cargando() {
-  return <div className="p-8 text-[14px] text-texto-secundario">Cargando...</div>;
+  return <CargandoPantalla />;
 }
 
 /** Define el árbol de rutas de la aplicación web. Usada por main.tsx. */

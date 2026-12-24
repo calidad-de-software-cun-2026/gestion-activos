@@ -6,11 +6,11 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { iniciarSesion } from './auth.api';
 import { inicioDeRol } from '../../core/rutasPorRol';
 import type { EstadoSesion } from './useSesion';
 import { Button } from '../../shared/ui/button';
-import { Boxes } from 'lucide-react';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
@@ -29,6 +29,7 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(
     (location.state as { error?: string } | null)?.error ?? null,
   );
+  const [mostrarContrasena, setMostrarContrasena] = useState(false);
   const {
     register,
     handleSubmit,
@@ -49,15 +50,21 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
     }
   };
 
+  const mensajeError = errorGeneral ?? estado.error;
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-primario-suave to-fondo-pagina px-4">
-      <Card className="entrar w-full max-w-[420px] p-8 shadow-[0_8px_24px_rgba(17,24,39,0.08)] sm:p-10">
+    <div className="flex min-h-screen items-center justify-center bg-fondo-pagina px-4">
+      <Card className="entrar w-full max-w-[420px] p-8 sm:p-10">
         <div className="mb-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-primario to-primario-hover text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]">
-            <Boxes size={24} aria-hidden />
-          </div>
-          <h1 className="mt-6 text-[26px] font-semibold text-texto">Gestión de Activos</h1>
-          <p className="mt-2 text-[14px] text-texto-secundario">Inventario de equipos y soporte técnico</p>
+          <img
+            src="/cundesk.jpg"
+            alt="CunDesk"
+            className="h-12 w-12 rounded-[14px] object-cover shadow-[0_2px_8px_rgba(17,24,39,0.08)]"
+          />
+          <h1 className="mt-6 text-[26px] font-semibold text-texto">CunDesk</h1>
+          <p className="mt-2 text-[14px] text-texto-secundario">
+            Inventario de equipos y soporte técnico
+          </p>
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
@@ -65,31 +72,66 @@ export function LoginPagina({ estado }: { estado: EstadoSesion }) {
             <Label htmlFor="correo">Correo</Label>
             <Input id="correo" type="email" autoComplete="email" {...register('correo')} />
             {errors.correo && (
-              <p className="mt-1 text-[12px] text-error">{errors.correo.message}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-error">
+                <AlertCircle size={13} aria-hidden />
+                {errors.correo.message}
+              </p>
             )}
           </div>
 
           <div>
             <Label htmlFor="contrasena">Contraseña</Label>
-            <Input
-              id="contrasena"
-              type="password"
-              autoComplete="current-password"
-              {...register('contrasena')}
-            />
+            <div className="relative">
+              <Input
+                id="contrasena"
+                type={mostrarContrasena ? 'text' : 'password'}
+                autoComplete="current-password"
+                className="pr-10"
+                {...register('contrasena')}
+              />
+              <button
+                type="button"
+                onClick={() => setMostrarContrasena((v) => !v)}
+                aria-label={mostrarContrasena ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-texto-secundario transition-colors duration-[180ms] hover:text-texto"
+              >
+                {mostrarContrasena ? (
+                  <EyeOff size={16} aria-hidden />
+                ) : (
+                  <Eye size={16} aria-hidden />
+                )}
+              </button>
+            </div>
             {errors.contrasena && (
-              <p className="mt-1 text-[12px] text-error">{errors.contrasena.message}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-error">
+                <AlertCircle size={13} aria-hidden />
+                {errors.contrasena.message}
+              </p>
             )}
           </div>
 
-          {(errorGeneral ?? estado.error) && (
-            <p role="alert" className="text-[14px] text-error">
-              {errorGeneral ?? estado.error}
+          {mensajeError && (
+            <p
+              role="alert"
+              className="flex items-center gap-2 rounded-control border border-error/30 bg-[#fef2f2] px-3 py-2 text-[14px] text-error"
+            >
+              <AlertCircle size={16} aria-hidden />
+              {mensajeError}
             </p>
           )}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Ingresando...' : 'Iniciar sesión'}
+            {isSubmitting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden />
+                Ingresando...
+              </>
+            ) : (
+              <>
+                Iniciar sesión
+                <ArrowRight size={16} aria-hidden />
+              </>
+            )}
           </Button>
         </form>
       </Card>
