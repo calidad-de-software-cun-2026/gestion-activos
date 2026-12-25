@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/indicador_contrasena.dart';
 import 'sesion_provider.dart';
 
 /// Pide una contraseña propia antes de dejar entrar. Usada por el router.
@@ -23,8 +24,20 @@ class _CambiarContrasenaPantallaState
   final _nuevaCtrl = TextEditingController();
   final _repetirCtrl = TextEditingController();
   bool _cargando = false;
-  bool _ver = false;
+  bool _verNueva = false;
+  bool _verRepetir = false;
   String? _error;
+
+  /// Contraseña nueva observada en tiempo real para el indicador.
+  String _valorNueva = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _nuevaCtrl.addListener(() {
+      setState(() => _valorNueva = _nuevaCtrl.text);
+    });
+  }
 
   @override
   void dispose() {
@@ -50,6 +63,15 @@ class _CambiarContrasenaPantallaState
     } finally {
       if (mounted) setState(() => _cargando = false);
     }
+  }
+
+  /// Validador del campo contraseña nueva.
+  String? _validarNueva(String? v) {
+    if (v == null || v.length < 12) return 'Usa al menos 12 caracteres';
+    if (!contrasenaEsValida(v)) {
+      return 'La contraseña no cumple todos los requisitos de seguridad';
+    }
+    return null;
   }
 
   @override
@@ -79,44 +101,73 @@ class _CambiarContrasenaPantallaState
             style: TextStyle(fontSize: tamano14, color: colorTextoSecundario),
           ),
           const SizedBox(height: espacio24),
+
+          // Campo contraseña nueva
           TextFormField(
             controller: _nuevaCtrl,
-            obscureText: !_ver,
+            obscureText: !_verNueva,
             decoration: InputDecoration(
               labelText: 'Contraseña nueva',
               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
               suffixIcon: IconButton(
-                tooltip: _ver ? 'Ocultar contraseña' : 'Mostrar contraseña',
-                onPressed: () => setState(() => _ver = !_ver),
+                tooltip: _verNueva ? 'Ocultar contraseña' : 'Mostrar contraseña',
+                onPressed: () => setState(() => _verNueva = !_verNueva),
                 icon: Icon(
-                  _ver
+                  _verNueva
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 20,
                 ),
               ),
             ),
-            validator: (v) => (v == null || v.length < 12)
-                ? 'Usa al menos 12 caracteres'
-                : null,
+            validator: _validarNueva,
           ),
+
+          // Indicador de requisitos
+          IndicadorContrasena(contrasena: _valorNueva),
+
           const SizedBox(height: espacio16),
+
+          // Campo repetir contraseña
           TextFormField(
             controller: _repetirCtrl,
-            obscureText: !_ver,
-            decoration: const InputDecoration(
+            obscureText: !_verRepetir,
+            decoration: InputDecoration(
               labelText: 'Repite la contraseña',
-              prefixIcon: Icon(Icons.lock_reset_rounded, size: 20),
+              prefixIcon: const Icon(Icons.lock_reset_rounded, size: 20),
+              suffixIcon: IconButton(
+                tooltip:
+                    _verRepetir ? 'Ocultar contraseña' : 'Mostrar contraseña',
+                onPressed: () => setState(() => _verRepetir = !_verRepetir),
+                icon: Icon(
+                  _verRepetir
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                ),
+              ),
             ),
             validator: (v) => v != _nuevaCtrl.text
                 ? 'Las contraseñas no coinciden'
                 : null,
           ),
+
           if (_error != null) ...[
             const SizedBox(height: espacio12),
-            Text(
-              _error!,
-              style: const TextStyle(color: colorError, fontSize: tamano14),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.error_outline_rounded,
+                    size: 16, color: colorError),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _error!,
+                    style: const TextStyle(
+                        color: colorError, fontSize: tamano14),
+                  ),
+                ),
+              ],
             ),
           ],
           const SizedBox(height: espacio24),

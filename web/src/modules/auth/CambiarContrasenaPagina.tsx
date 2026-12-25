@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Boxes } from 'lucide-react';
+import { AlertCircle, Boxes, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { cambiarContrasena } from './auth.api';
 import { inicioDeRol } from '../../core/rutasPorRol';
 import type { EstadoSesion } from './useSesion';
@@ -12,10 +12,22 @@ import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Label } from '../../shared/ui/label';
+import {
+  IndicadorContrasena,
+  contrasenaEsValida,
+} from '../../shared/ui/IndicadorContrasena';
 
+// La validación real de requisitos la hace contrasenaEsValida(); zod solo comprueba
+// la longitud mínima para dar un mensaje claro antes de que el usuario escriba más.
 const esquema = z
   .object({
-    nueva: z.string().min(12, 'Usa al menos 12 caracteres'),
+    nueva: z
+      .string()
+      .min(12, 'Usa al menos 12 caracteres')
+      .max(128, 'La contraseña no puede superar 128 caracteres')
+      .refine(contrasenaEsValida, {
+        message: 'La contraseña no cumple todos los requisitos de seguridad',
+      }),
     repetir: z.string().min(1, 'Repite la contraseña'),
   })
   .refine((d) => d.nueva === d.repetir, {
@@ -28,11 +40,18 @@ type Datos = z.infer<typeof esquema>;
 /** Obliga a definir una contraseña propia antes de entrar. Usada por RutaProtegida. */
 export function CambiarContrasenaPagina({ estado }: { estado: EstadoSesion }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const [verNueva, setVerNueva] = useState(false);
+  const [verRepetir, setVerRepetir] = useState(false);
+
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<Datos>({ resolver: zodResolver(esquema) });
+
+  // Observa el campo en tiempo real para alimentar el indicador.
+  const valorNueva = watch('nueva') ?? '';
 
   const perfil = estado.perfil;
   if (!perfil) return null;
@@ -64,33 +83,88 @@ export function CambiarContrasenaPagina({ estado }: { estado: EstadoSesion }) {
         </div>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)} noValidate>
+          {/* Campo contraseña nueva */}
           <div>
             <Label htmlFor="nueva">Contraseña nueva</Label>
-            <Input id="nueva" type="password" autoComplete="new-password" {...register('nueva')} />
-            {errors.nueva && <p className="mt-1 text-[12px] text-error">{errors.nueva.message}</p>}
+            <div className="relative">
+              <Input
+                id="nueva"
+                type={verNueva ? 'text' : 'password'}
+                autoComplete="new-password"
+                className="pr-10"
+                aria-describedby="nueva-indicador"
+                {...register('nueva')}
+              />
+              <button
+                type="button"
+                onClick={() => setVerNueva((v) => !v)}
+                aria-label={verNueva ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-texto-secundario transition-colors duration-[180ms] hover:text-texto"
+              >
+                {verNueva ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+              </button>
+            </div>
+
+            {/* Indicador de requisitos — aparece en cuanto el usuario escribe */}
+            <div id="nueva-indicador">
+              <IndicadorContrasena contrasena={valorNueva} />
+            </div>
+
+            {errors.nueva && (
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-error" role="alert">
+                <AlertCircle size={12} aria-hidden />
+                {errors.nueva.message}
+              </p>
+            )}
           </div>
 
+          {/* Campo repetir contraseña */}
           <div>
             <Label htmlFor="repetir">Repite la contraseña</Label>
-            <Input
-              id="repetir"
-              type="password"
-              autoComplete="new-password"
-              {...register('repetir')}
-            />
+            <div className="relative">
+              <Input
+                id="repetir"
+                type={verRepetir ? 'text' : 'password'}
+                autoComplete="new-password"
+                className="pr-10"
+                {...register('repetir')}
+              />
+              <button
+                type="button"
+                onClick={() => setVerRepetir((v) => !v)}
+                aria-label={verRepetir ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-texto-secundario transition-colors duration-[180ms] hover:text-texto"
+              >
+                {verRepetir ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+              </button>
+            </div>
             {errors.repetir && (
-              <p className="mt-1 text-[12px] text-error">{errors.repetir.message}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-[12px] text-error" role="alert">
+                <AlertCircle size={12} aria-hidden />
+                {errors.repetir.message}
+              </p>
             )}
           </div>
 
           {errorGeneral && (
-            <p role="alert" className="text-[14px] text-error">
+            <p
+              role="alert"
+              className="flex items-center gap-2 rounded-control border border-error/30 bg-[#fef2f2] px-3 py-2 text-[14px] text-error"
+            >
+              <AlertCircle size={16} aria-hidden />
               {errorGeneral}
             </p>
           )}
 
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? 'Guardando...' : 'Guardar contraseña'}
+            {isSubmitting ? (
+              <>
+                <Loader2 size={16} className="animate-spin" aria-hidden />
+                Guardando...
+              </>
+            ) : (
+              'Guardar contraseña'
+            )}
           </Button>
         </form>
       </Card>

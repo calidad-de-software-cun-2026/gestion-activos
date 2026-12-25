@@ -2,6 +2,8 @@
 # Capa: módulo usuarios/service; usada por router de usuarios (RF-02).
 
 import logging
+import secrets
+import string
 
 from app.core.errores import ErrorDeNegocio, datos_de
 
@@ -135,6 +137,10 @@ def crear_usuario(supabase_admin, datos):
         raise ErrorDeNegocio("No se pudo crear el perfil del usuario", 400) from exc
 
     perfil = (perfil_resp.data or [{}])[0]
+    logger.info(
+        "Usuario creado",
+        extra={"accion": "usuario_creado", "nuevo_usuario_id": usuario_id, "rol": datos.rol},
+    )
     return {
         "id": usuario_id,
         "nombre": perfil.get("nombre", datos.nombre),
@@ -253,6 +259,10 @@ def desactivar_usuario(supabase_admin, usuario_id: str, actor_id: str):
         raise ErrorDeNegocio(
             "No se pudo bloquear el acceso del usuario; intenta de nuevo", 503
         ) from exc
+    logger.warning(
+        "Usuario desactivado",
+        extra={"accion": "usuario_desactivado", "usuario_afectado_id": usuario_id},
+    )
     return {"ok": True}
 
 
@@ -278,4 +288,57 @@ def activar_usuario(supabase_admin, usuario_id: str):
         raise ErrorDeNegocio(
             "No se pudo habilitar el acceso del usuario; intenta de nuevo", 503
         ) from exc
+    logger.info(
+        "Usuario activado",
+        extra={"accion": "usuario_activado", "usuario_afectado_id": usuario_id},
+    )
     return {"ok": True}
+
+
+def _generar_contrasena_temporal() -> str:
+    """Genera contraseña temporal segura de 16 caracteres con todos los requisitos de fuerza."""
+
+    # Garantiza al menos un carácter de cada clase requerida.
+    obligatorios = [
+        secrets.choice(string.ascii_uppercase),
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.digits),
+        secrets.choice("!@#$%^&*"),
+    ]
+    alfabeto = string.ascii_letters + string.digits + "!@#$%^&*"
+    relleno = [secrets.choice(alfabeto) for _ in range(12)]
+    chars = obligatorios + relleno
+    secrets.SystemRandom().shuffle(chars)
+    return "".join(chars)
+
+
+def restablecer_contrasena(supabase_admin, usuario_id: str, actor_id: str) -> dict:
+    """Genera contraseña temporal, la aplica en Auth y activa debe_cambiar_contrasena."""
+
+    if not usuario_id:
+        raise ErrorDeNegocio("Usuario inválido", 400)
+    if usuario_id == actor_id:
+        raise ErrorDeNegocio("No puedes restablecer tu propia contraseña", 409)
+
+    perfil = _obtener_perfil_o_404(supabase_admin, usuario_id)
+    if not perfil.get("activo"):
+        raise ErrorDeNegocio("No se puede restablecer la contraseña de un usuario inactivo", 409)
+
+    nueva = _generar_contrasena_temporal()
+
+    try:
+        supabase_admin.auth.admin.update_user_by_id(usuario_id, {"password": nueva})
+    except Exception as exc:
+        raise ErrorDeNegocio(
+            "No se pudo actualizar la contraseña; intenta de nuevo", 503
+        ) from exc
+
+    supabase_admin.table("perfiles").update({"debe_cambiar_contrasena": True}).eq(
+        "id", usuario_id
+    ).execute()
+
+    logger.warning(
+        "Contraseña restablecida",
+        extra={"accion": "contrasena_restablecida", "usuario_afectado_id": usuario_id},
+    )
+    return {"contrasena_temporal": nueva}

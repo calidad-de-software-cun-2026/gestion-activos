@@ -11,6 +11,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import obtener_configuracion
+from app.core.logging_config import set_request_context
 from app.core.supabase import obtener_supabase_admin
 
 logger = logging.getLogger(__name__)
@@ -185,6 +186,10 @@ def usuario_actual(
         )
 
     _guardar_cache(clave, perfil)
+
+    # Propagar user_id al contexto de logging para todos los logs de este request.
+    set_request_context(user_id=str(perfil.get("id", "")))
+
     return perfil
 
 

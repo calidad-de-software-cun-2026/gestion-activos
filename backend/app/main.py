@@ -11,6 +11,7 @@ from postgrest.exceptions import APIError
 from app.core.config import obtener_configuracion
 from app.core.errores import ErrorDeNegocio, manejar_error_de_bd, manejar_error_de_negocio
 from app.core.limites import LimitadorPeticiones
+from app.core.logging_config import configurar_logging, set_request_context
 from app.modules.auth.router import router as auth_router
 from app.modules.equipos.router import router as equipos_router
 from app.modules.reportes.router import router as reportes_router
@@ -118,6 +119,11 @@ def crear_app() -> FastAPI:
     """Crea y configura la aplicación FastAPI. Usada por uvicorn/tests."""
 
     configuracion = obtener_configuracion()
+
+    # Logging estructurado JSON en producción, texto en desarrollo.
+    formato_log = "json" if not configuracion.habilitar_docs else "text"
+    configurar_logging(nivel="INFO", formato=formato_log)
+
     docs = configuracion.habilitar_docs
     app = FastAPI(
         title="Gestión de Activos API",
@@ -132,6 +138,10 @@ def crear_app() -> FastAPI:
         """Rate limiting por IP, tamaño del cuerpo y cabeceras de seguridad."""
 
         request_id = uuid4().hex
+
+        # Propagar contexto de logging: el user_id aún no se conoce aquí,
+        # se actualizará dentro de usuario_actual() una vez validado el token.
+        set_request_context(request_id=request_id)
 
         if request.method in {"POST", "PUT", "PATCH"} and await _cuerpo_excede_limite(
             request, TAMANO_MAXIMO_CUERPO

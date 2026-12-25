@@ -1,5 +1,6 @@
 // Pantalla de usuarios admin escritorio. Capa: features/usuarios/presentation (RF-02).
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
@@ -87,6 +88,14 @@ class _Tabla extends ConsumerWidget {
       TextButton(
         onPressed: () => _toggle(context, ref, u),
         child: Text(u.activo ? 'Desactivar' : 'Activar'),
+      ),
+    if (u.id != miId && u.activo)
+      TextButton(
+        onPressed: () => showDialog(
+          context: context,
+          builder: (_) => _DialogoRestablecerContrasena(ref: ref, usuario: u),
+        ),
+        child: const Text('Restablecer clave'),
       ),
   ];
 
@@ -356,6 +365,136 @@ class _DialogoUsuarioState extends State<_DialogoUsuario> {
         error = mensajeDeError(e);
         cargando = false;
       });
+    }
+  }
+}
+
+class _DialogoRestablecerContrasena extends StatefulWidget {
+  final WidgetRef ref;
+  final Usuario usuario;
+  const _DialogoRestablecerContrasena({required this.ref, required this.usuario});
+  @override
+  State<_DialogoRestablecerContrasena> createState() =>
+      _DialogoRestablecerContrasenaState();
+}
+
+class _DialogoRestablecerContrasenaState
+    extends State<_DialogoRestablecerContrasena> {
+  bool cargando = false;
+  String? contrasenaTemporal;
+
+  @override
+  Widget build(BuildContext context) {
+    if (contrasenaTemporal != null) {
+      return _pasoResultado(context);
+    }
+    return _pasoConfirmacion(context);
+  }
+
+  Widget _pasoConfirmacion(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Restablecer contraseña'),
+      content: Text(
+        '¿Restablecer la contraseña de ${widget.usuario.nombre}? '
+        'Se generará una contraseña temporal que deberás comunicarle.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: cargando ? null : () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: cargando ? null : _restablecer,
+          child: Text(cargando ? 'Restableciendo…' : 'Restablecer'),
+        ),
+      ],
+    );
+  }
+
+  Widget _pasoResultado(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Contraseña restablecida'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Comunica esta contraseña al usuario. Al ingresar, el sistema le pedirá cambiarla.',
+              style: TextStyle(color: colorTextoSecundario, fontSize: tamano14),
+            ),
+            const SizedBox(height: espacio12),
+            const Text(
+              'Contraseña temporal',
+              style: TextStyle(fontSize: tamano14, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: espacio4),
+            Row(
+              children: [
+                Expanded(
+                  child: SelectableText(
+                    contrasenaTemporal!,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: tamano14,
+                      color: colorTexto,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: espacio8),
+                TextButton(
+                  onPressed: () async {
+                    await _copiar(context);
+                  },
+                  child: const Text('Copiar'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cerrar'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _copiar(BuildContext context) async {
+    if (!context.mounted) return;
+    try {
+      await Clipboard.setData(ClipboardData(text: contrasenaTemporal!));
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Contraseña copiada')));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo copiar al portapapeles')),
+      );
+    }
+  }
+
+  Future<void> _restablecer() async {
+    setState(() => cargando = true);
+    try {
+      final repo = widget.ref.read(usuariosRepoProvider);
+      final nueva = await repo.restablecerContrasena(widget.usuario.id);
+      if (!mounted) return;
+      setState(() {
+        contrasenaTemporal = nueva;
+        cargando = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => cargando = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
     }
   }
 }

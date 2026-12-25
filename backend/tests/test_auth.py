@@ -92,10 +92,12 @@ def _cliente(fake):
 
 def test_cambiar_contrasena_propia_ok():
     fake = FakeSupabase()
-    r = _cliente(fake).post("/mi/contrasena", json={"contrasena_nueva": "NuevaClaveSegura123"})
+    # Contraseña que cumple todos los requisitos: longitud, mayúscula, minúscula, número y especial.
+    clave = "NuevaClave@2025!"
+    r = _cliente(fake).post("/mi/contrasena", json={"contrasena_nueva": clave})
     assert r.status_code == 200
     assert r.json() == {"ok": True}
-    assert fake.auth_updates == [("u1", {"password": "NuevaClaveSegura123"})]
+    assert fake.auth_updates == [("u1", {"password": clave})]
     assert fake.perfiles["u1"]["debe_cambiar_contrasena"] is False
 
 
@@ -110,7 +112,17 @@ def test_cambiar_contrasena_propia_falla_auth():
     app.add_exception_handler(ErrorDeNegocio, manejar_error_de_negocio)
     app.dependency_overrides[usuario_actual] = lambda: {"id": "u1", "nombre": "Ana", "rol": "empleado", "activo": True}
     app.dependency_overrides[obtener_supabase_admin] = lambda: fake
-    r = TestClient(app).post("/mi/contrasena", json={"contrasena_nueva": "NuevaClaveSegura123"})
+    clave = "NuevaClave@2025!"
+    r = TestClient(app).post("/mi/contrasena", json={"contrasena_nueva": clave})
     assert r.status_code == 503
     # No debe limpiar la marca si no cambió la contraseña.
     assert fake.perfiles["u1"]["debe_cambiar_contrasena"] is True
+
+
+def test_cambiar_contrasena_debil_es_rechazada():
+    """Contraseña sin carácter especial ni mayúscula no pasa la validación del schema."""
+    fake = FakeSupabase()
+    r = _cliente(fake).post("/mi/contrasena", json={"contrasena_nueva": "solominusculas123"})
+    assert r.status_code == 422
+    # No debe haber tocado Auth.
+    assert fake.auth_updates == []

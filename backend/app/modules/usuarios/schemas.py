@@ -4,7 +4,9 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
+
+from app.modules.auth.schemas import _validar_fuerza
 
 RolUsuario = Literal["admin", "tecnico", "empleado"]
 
@@ -16,6 +18,12 @@ class UsuarioCrear(BaseModel):
     correo: EmailStr
     rol: RolUsuario
     contrasena: str = Field(min_length=12, max_length=128)
+
+    @field_validator('contrasena')
+    @classmethod
+    def fuerza_suficiente(cls, v: str) -> str:
+        """Valida que la contraseña inicial cumpla los requisitos de seguridad."""
+        return _validar_fuerza(v)
 
 
 class UsuarioActualizar(BaseModel):

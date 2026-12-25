@@ -6,6 +6,7 @@ import {
   crearUsuario,
   desactivarUsuario,
   listarUsuarios,
+  restablecerContrasena,
   type UsuarioActualizar,
   type UsuarioCrear,
 } from './usuarios.api';
@@ -45,4 +46,8 @@ export function useDesactivarUsuario() {
 export function useActivarUsuario() {
   const invalidar = useInvalidar();
   return useMutation({ mutationFn: (id: string) => activarUsuario(id), onSuccess: invalidar });
+}
+/** Restablece contraseña temporal de un usuario. Retorna la contraseña generada. */
+export function useRestablecerContrasena() {
+  return useMutation({ mutationFn: (id: string) => restablecerContrasena(id) });
 }

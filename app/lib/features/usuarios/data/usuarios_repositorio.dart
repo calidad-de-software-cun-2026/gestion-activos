@@ -32,4 +32,9 @@ class UsuariosRepositorio {
       api.postJson('/usuarios/$id/desactivar', {}, (_) {});
   Future<void> activar(String id) =>
       api.postJson('/usuarios/$id/activar', {}, (_) {});
+  Future<String> restablecerContrasena(String usuarioId) =>
+      api.postJson('/usuarios/$usuarioId/restablecer-contrasena', {}, (j) {
+        final mapa = Map<String, dynamic>.from(j as Map);
+        return mapa['contrasena_temporal'] as String;
+      });
 }

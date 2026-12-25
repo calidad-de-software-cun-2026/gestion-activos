@@ -66,3 +66,14 @@ def activar_usuario(
     """Activa usuario. Usada por panel admin (RF-02)."""
 
     return service.activar_usuario(supabase_admin, str(usuario_id))
+
+
+@router.post("/{usuario_id}/restablecer-contrasena")
+def restablecer_contrasena_usuario(
+    usuario_id: UUID,
+    admin=Depends(requiere_rol("admin")),
+    supabase_admin=Depends(obtener_supabase_admin),
+):
+    """Restablece contraseña temporal de usuario. Usada por panel admin (RF-02)."""
+
+    return service.restablecer_contrasena(supabase_admin, str(usuario_id), admin["id"])
