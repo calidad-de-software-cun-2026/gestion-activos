@@ -1,5 +1,9 @@
 # Servicio de tickets. Capa: módulo tickets (RF-06).
+import logging
+
 from app.core.errores import ErrorDeNegocio, datos_de
+
+logger = logging.getLogger(__name__)
 
 # Estados sobre los que todavía se puede escribir/actualizar un ticket.
 ESTADOS_EDITABLES = ["abierto", "asignado", "en_proceso"]
@@ -149,6 +153,7 @@ def devolver_tickets_vencidos(supabase_admin, horas: int = HORAS_VENCIMIENTO_TIC
         res = supabase_admin.rpc("devolver_tickets_vencidos", {"p_horas": horas}).execute()
     except Exception:
         # Si la migración aún no se aplicó, no rompemos la consulta.
+        logger.warning("No se pudo ejecutar devolver_tickets_vencidos", exc_info=True)
         return 0
     dato = res.data
     if isinstance(dato, int):

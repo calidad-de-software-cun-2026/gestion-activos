@@ -29,7 +29,7 @@ export function InicioPagina({ perfil }: { perfil: Perfil }) {
       tono: 'bg-ticket-asignado-fondo text-ticket-asignado-texto',
     },
     {
-      titulo: 'Resueltos por cerrar',
+      titulo: 'Resueltos',
       valor: resumen?.resueltosPorCerrar ?? 0,
       a: '/tickets?estado=resuelto',
       icono: CircleCheckBig,

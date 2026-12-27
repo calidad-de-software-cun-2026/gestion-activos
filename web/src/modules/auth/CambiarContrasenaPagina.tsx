@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Boxes, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { cambiarContrasena } from './auth.api';
+import { AlertCircle,  Eye, EyeOff, Loader2 } from 'lucide-react';
+import { cambiarContrasena, cerrarSesion, iniciarSesion } from './auth.api';
 import { inicioDeRol } from '../../core/rutasPorRol';
 import type { EstadoSesion } from './useSesion';
 import { Button } from '../../shared/ui/button';
@@ -60,6 +60,19 @@ export function CambiarContrasenaPagina({ estado }: { estado: EstadoSesion }) {
     setErrorGeneral(null);
     try {
       await cambiarContrasena(perfil.id, datos.nueva);
+      const correo = estado.sesion?.user.email;
+      if (!correo) {
+        await cerrarSesion().catch(() => {});
+        window.location.assign('/login');
+        return;
+      }
+      try {
+        await iniciarSesion(correo, datos.nueva);
+      } catch {
+        await cerrarSesion().catch(() => {});
+        window.location.assign('/login');
+        return;
+      }
       // Recarga completa: vuelve a cargar el perfil ya sin la marca pendiente.
       window.location.assign(inicioDeRol(perfil.rol));
     } catch (e) {
@@ -73,9 +86,11 @@ export function CambiarContrasenaPagina({ estado }: { estado: EstadoSesion }) {
     <div className="flex min-h-screen items-center justify-center bg-gradient-to-b from-primario-suave to-fondo-pagina px-4">
       <Card className="entrar w-full max-w-[420px] p-8 shadow-[0_8px_24px_rgba(17,24,39,0.08)] sm:p-10">
         <div className="mb-8">
-          <div className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-gradient-to-br from-primario to-primario-hover text-white shadow-[0_6px_16px_rgba(37,99,235,0.3)]">
-            <Boxes size={24} aria-hidden />
-          </div>
+          <img
+            src="/cundesk.jpg"
+            alt="CunDesk"
+            className="h-12 w-12 rounded-[14px] object-cover shadow-[0_2px_8px_rgba(17,24,39,0.08)]"
+          />
           <h1 className="mt-6 text-[26px] font-semibold text-texto">Cambia tu contraseña</h1>
           <p className="mt-2 text-[14px] text-texto-secundario">
             Es tu primer ingreso. Define una contraseña propia para continuar.

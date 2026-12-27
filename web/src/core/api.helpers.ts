@@ -9,11 +9,14 @@
  * @param respaldo Mensaje por defecto si no se encuentra uno en el error.
  */
 export function extraerMensaje(error: unknown, respaldo: string): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    return String((error as { message: string }).message);
+  if (error && typeof error === 'object') {
+    const { code, message } = error as { code?: unknown; message?: unknown };
+    if (code === 'P0001' && typeof message === 'string' && message.trim()) {
+      return message;
+    }
   }
-  if (typeof error === 'string') {
-    return error;
+  if (error instanceof Error && !('code' in error) && error.message.trim()) {
+    return error.message;
   }
   return respaldo;
 }

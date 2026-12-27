@@ -250,14 +250,25 @@ def desactivar_usuario(supabase_admin, usuario_id: str, actor_id: str):
     perfil = _obtener_perfil_o_404(supabase_admin, usuario_id)
     _validar_restricciones_rol(supabase_admin, perfil, perfil["rol"], desactivando=True)
 
-    supabase_admin.table("perfiles").update({"activo": False}).eq("id", usuario_id).execute()
     try:
         supabase_admin.auth.admin.update_user_by_id(usuario_id, {"ban_duration": "876000h"})
     except Exception as exc:
-        # Sin bloqueo en Auth la desactivación queda a medias: se revierte el perfil.
-        supabase_admin.table("perfiles").update({"activo": True}).eq("id", usuario_id).execute()
         raise ErrorDeNegocio(
             "No se pudo bloquear el acceso del usuario; intenta de nuevo", 503
+        ) from exc
+
+    try:
+        supabase_admin.table("perfiles").update({"activo": False}).eq("id", usuario_id).execute()
+    except Exception as exc:
+        # Sin cambio en el perfil la desactivación queda a medias: se revierte el bloqueo.
+        try:
+            supabase_admin.auth.admin.update_user_by_id(usuario_id, {"ban_duration": "none"})
+        except Exception:
+            logger.exception(
+                "No se pudo revertir el bloqueo en Auth tras fallar el perfil: %s", usuario_id
+            )
+        raise ErrorDeNegocio(
+            "No se pudo desactivar el perfil del usuario; intenta de nuevo", 503
         ) from exc
     logger.warning(
         "Usuario desactivado",
