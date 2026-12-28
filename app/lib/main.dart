@@ -18,9 +18,7 @@ class SecureLocalStorage extends LocalStorage {
   /// Crea el almacenamiento seguro de la sesión.
   const SecureLocalStorage();
 
-  static const _almacenamiento = FlutterSecureStorage(
-    aOptions: AndroidOptions(encryptedSharedPreferences: true),
-  );
+  static const _almacenamiento = FlutterSecureStorage();
   static const _clave = 'supabase.auth.token';
 
   @override
