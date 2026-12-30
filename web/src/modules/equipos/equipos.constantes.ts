@@ -1,12 +1,23 @@
 // Catálogos del módulo equipos. Capa: módulo equipos (RF-03).
+/** Tipos más comunes en una empresa. El admin elige uno; "Otro" permite escribir. */
 export const TIPOS_EQUIPO = [
   'Portátil',
+  'Torre',
+  'Todo en uno',
   'Monitor',
-  'Impresora',
-  'Teclado',
-  'Mouse',
   'Tablet',
+  'Impresora',
+  'Escáner',
   'Proyector',
+  'Teléfono IP',
+  'Periféricos',
+  'Router',
+  'Switch',
+  'UPS',
+  'Cámara',
+  'DVR',
+  'NVR',
+  'Datáfono',
   'Otro',
 ];
 export const ESTADOS_EQUIPO = [
@@ -28,7 +39,7 @@ export type AccionEquipo = 'baja' | 'mantenimiento' | 'disponible' | 'devolver';
 export function mensajeAccionEquipo(accion: AccionEquipo, codigo: string) {
   switch (accion) {
     case 'baja':
-      return `¿Dar de baja ${codigo}? Esta acción no se puede deshacer desde la interfaz.`;
+      return `¿Dar de baja ${codigo}? Sus tickets abiertos se cerrarán automáticamente. Esta acción no se puede deshacer desde la interfaz.`;
     case 'mantenimiento':
       return `¿Enviar ${codigo} a mantenimiento?`;
     case 'disponible':

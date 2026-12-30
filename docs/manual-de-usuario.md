@@ -6,11 +6,11 @@ Gestión de Activos sirve para llevar el inventario de equipos de una organizaci
 
 | Rol | Dispositivo | Para qué |
 |---|---|---|
-| **Administrador** | Web (https://gestion-activos-dun.vercel.app) o app de Windows | Gestiona usuarios y equipos, asigna tickets, cierra tickets y ve los reportes |
+| **Administrador** | Web (https://gestion-activos-dun.vercel.app), app de Windows o app Android | Gestiona usuarios y equipos, asigna tickets, cierra tickets y ve los reportes |
 | **Técnico** | App Android, app de Windows o la web | Atiende los tickets que le asignan y registra mantenimientos |
 | **Empleado** | App Android, app de Windows o la web | Ve sus equipos y reporta fallas escaneando el QR |
 
-En la web cada rol ve solo su menú. Si alguien abre una página que no es de su rol, la web lo devuelve a su inicio. La app de Windows sirve para los tres roles. En el celular el admin ve "Sin acceso".
+En la web cada rol ve solo su menú. Si alguien abre una página que no es de su rol, la web lo devuelve a su inicio. Las apps de Windows y Android también sirven para los tres roles.
 
 ## Ciclo de vida de un ticket
 
@@ -28,7 +28,7 @@ Abierto ──(admin asigna)──► Asignado ──(técnico empieza)──►
 
 Cada cambio queda en el **seguimiento** del ticket, con quién lo hizo y cuándo.
 
-## Administrador (web o Windows)
+## Administrador (web, Windows o Android)
 
 **Inicio.** Muestra tres tarjetas:
 - **Sin asignar:** tickets abiertos sin técnico.
@@ -120,6 +120,14 @@ En la web los técnicos y los empleados hacen lo mismo que en el celular, con el
   - **Reportar falla**.
 - **Sin escáner:** en la web no hay escáner de QR. El equipo se elige de una lista; el técnico además puede buscarlo por código.
 
+## Administrador en el celular
+
+En el celular el admin tiene las mismas secciones, con el menú abajo: **Inicio**, **Equipos**, **Usuarios** y **Tickets**. El número rojo sobre "Tickets" son los tickets sin asignar.
+- Las tablas se ven como tarjetas, cada una con sus botones (QR, Asignar, Devolver, Baja, Editar...).
+- En el detalle de un ticket, las acciones y los paneles se apilan uno debajo de otro.
+- El QR no se guarda como en Windows: **Compartir QR** lo manda a WhatsApp, Drive, el correo o la impresora.
+- El botón "atrás" de Android vuelve del detalle a la lista y de la lista al inicio.
+
 ## Técnico y empleado en la app de Windows
 
 Las pantallas son las mismas del celular, con dos diferencias porque el computador no tiene cámara:
@@ -129,6 +137,5 @@ Las pantallas son las mismas del celular, con dos diferencias porque el computad
 ## Preguntas frecuentes
 
 - **"No hay conexión con el servidor".** Revisa el internet del dispositivo y vuelve a intentar.
-- **"Sin acceso".** El admin entró desde el celular. Usa la web o la app de Windows.
 - **Olvidé mi contraseña.** El administrador la cambia desde Supabase.
 - **Me desactivaron.** El administrador puede activarte de nuevo en Usuarios.

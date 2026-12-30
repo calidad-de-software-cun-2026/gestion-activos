@@ -3,18 +3,17 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Wrench } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
 import { Pestanas } from '../../shared/ui/pestanas';
-import { useTickets } from '../tickets/useTickets';
+import { useContadorTickets, useTicketsTecnico } from '../tickets/useTickets';
 import { ListaTickets } from '../tickets/TarjetaTicket';
-import { ticketsDelTecnico, type VistaTecnico } from './tecnico.reglas';
+import type { VistaTecnico } from './tecnico.reglas';
 
 /** Ruta /tecnico/tickets. `?vista=resueltos` muestra los de los últimos 30 días. */
 export function TecnicoTicketsPagina() {
   const perfil = usePerfil();
   const [params, setParams] = useSearchParams();
   const vista: VistaTecnico = params.get('vista') === 'resueltos' ? 'resueltos' : 'pendientes';
-  const { data: tickets = [], isLoading, error } = useTickets();
-  const pendientes = ticketsDelTecnico(tickets, perfil.id, 'pendientes');
-  const lista = vista === 'pendientes' ? pendientes : ticketsDelTecnico(tickets, perfil.id, vista);
+  const { data: tickets = [], isLoading, error } = useTicketsTecnico(perfil.id, vista);
+  const { data: pendientesCount = 0 } = useContadorTickets('tecnico', perfil.id);
 
   return (
     <div className="space-y-6">
@@ -39,12 +38,12 @@ export function TecnicoTicketsPagina() {
         valor={vista}
         onCambiar={(v) => setParams(v === 'resueltos' ? { vista: v } : {}, { replace: true })}
         opciones={[
-          { valor: 'pendientes', etiqueta: 'Por atender', contador: pendientes.length },
+          { valor: 'pendientes', etiqueta: 'Por atender', contador: pendientesCount },
           { valor: 'resueltos', etiqueta: 'Resueltos (30 días)' },
         ]}
       />
       <ListaTickets
-        tickets={lista}
+        tickets={tickets}
         cargando={isLoading}
         error={error}
         rutaDetalle={(t) => `/tecnico/tickets/${t.id}`}

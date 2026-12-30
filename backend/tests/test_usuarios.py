@@ -57,7 +57,7 @@ def test_crear_usuario_correo_repetido_devuelve_409(cliente, supabase_admin_mock
             "nombre": "Ana",
             "correo": "ana@example.com",
             "rol": "empleado",
-            "contrasena": "12345678",
+            "contrasena": "ClaveSegura123!",
         },
     )
     assert resp.status_code == 409
@@ -95,7 +95,7 @@ def test_crear_usuario_falla_perfil_borra_auth(cliente, supabase_admin_mock):
             "nombre": "Ana",
             "correo": "ana@example.com",
             "rol": "empleado",
-            "contrasena": "12345678",
+            "contrasena": "ClaveSegura123!",
         },
     )
     assert resp.status_code == 400
@@ -281,8 +281,8 @@ def test_usuario_inexistente_devuelve_404(cliente, supabase_admin_mock):
     assert resp.status_code == 404
 
 
-def test_si_falla_el_bloqueo_se_revierte_el_perfil(cliente, supabase_admin_mock):
-    """RF-02: si Auth no bloquea, el perfil vuelve a activo y se avisa con 503."""
+def test_si_falla_el_bloqueo_no_se_modifica_el_perfil(cliente, supabase_admin_mock):
+    """RF-02: si Auth no bloquea, no se toca el perfil y se responde con 503."""
     _set_auth_admin(supabase_admin_mock)
     perfiles = {
         ADMIN: {"id": ADMIN, "nombre": "Admin", "rol": "admin", "activo": True},
@@ -310,4 +310,42 @@ def test_si_falla_el_bloqueo_se_revierte_el_perfil(cliente, supabase_admin_mock)
         headers={"Authorization": "Bearer ok"},
     )
     assert resp.status_code == 503
-    tabla_perfiles.update.assert_any_call({"activo": True})
+    tabla_perfiles.update.assert_not_called()
+
+
+def test_si_falla_el_perfil_se_revierte_el_bloqueo(cliente, supabase_admin_mock):
+    """RF-02: si falla actualizar el perfil tras bloquear en Auth, se revierte el ban."""
+    _set_auth_admin(supabase_admin_mock)
+    uid = "00000000-0000-0000-0000-0000000000e3"
+    perfiles = {
+        ADMIN: {"id": ADMIN, "nombre": "Admin", "rol": "admin", "activo": True},
+        uid: {
+            "id": uid,
+            "nombre": "Elena",
+            "rol": "empleado",
+            "activo": True,
+        },
+    }
+    tabla_perfiles = _perfil_chain(perfiles)
+    tabla_perfiles.update.side_effect = Exception("bd caída")
+
+    def table_side_effect(nombre):
+        if nombre == "perfiles":
+            return tabla_perfiles
+        m = MagicMock()
+        m.select.return_value.eq.return_value.limit.return_value.execute.return_value.data = []
+        return m
+
+    supabase_admin_mock.table.side_effect = table_side_effect
+
+    resp = cliente.post(
+        f"/usuarios/{uid}/desactivar",
+        headers={"Authorization": "Bearer ok"},
+    )
+    assert resp.status_code == 503
+    supabase_admin_mock.auth.admin.update_user_by_id.assert_any_call(
+        uid, {"ban_duration": "876000h"}
+    )
+    supabase_admin_mock.auth.admin.update_user_by_id.assert_any_call(
+        uid, {"ban_duration": "none"}
+    )

@@ -67,13 +67,16 @@ class _DashboardReportesState extends ConsumerState<DashboardReportes> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: espacio16,
+          runSpacing: espacio8,
           children: [
             const Text(
               'Reportes',
               style: TextStyle(fontSize: tamano20, fontWeight: FontWeight.w600),
             ),
-            const Spacer(),
             SegmentedButton<int>(
               showSelectedIcon: false,
               segments: [
@@ -91,13 +94,15 @@ class _DashboardReportesState extends ConsumerState<DashboardReportes> {
             padding: EdgeInsets.all(espacio48),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (e, _) => Row(
+          error: (e, _) => Wrap(
+            spacing: espacio12,
+            runSpacing: espacio8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
                 mensajeDeError(e),
                 style: const TextStyle(color: colorError),
               ),
-              const SizedBox(width: espacio12),
               OutlinedButton(
                 onPressed: () => ref.invalidate(resumenReporteProvider(_dias)),
                 child: const Text('Reintentar'),

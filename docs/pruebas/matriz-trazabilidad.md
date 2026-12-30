@@ -13,7 +13,7 @@ Une cada requisito de [requisitos.md](../requisitos.md) con las pruebas que lo v
 
 | Requisito | Qué se verifica | BD (RLS) | Backend | Web | App | Manual |
 |---|---|---|---|---|---|---|
-| **RF-01** Inicio de sesión por rol | Token válido, usuario activo, rol y dispositivo correctos | — | `test_seguridad.py` (7) | `useSesion.test.ts` (2), `RutaProtegida.test.tsx` (5), `roles.test.tsx` (3) | `redireccion_test.dart` (13), `perfil_test.dart` (1) | CP-01 a CP-04, CP-35 |
+| **RF-01** Inicio de sesión por rol | Token válido, usuario activo, rol y dispositivo correctos | — | `test_seguridad.py` (7) | `useSesion.test.ts` (2), `RutaProtegida.test.tsx` (5), `roles.test.tsx` (3) | `redireccion_test.dart` (13), `perfil_test.dart` (1) | CP-01 a CP-04, CP-35, CP-37 |
 | **RF-02** Usuarios | Crear, correo repetido, desactivar con reglas, bloqueo de la cuenta | Casos 9, 11 | `test_usuarios.py` (9) | `usuarios.form.test.ts` (1), `useUsuarios.test.tsx` (1) | — | CP-05 a CP-08 |
 | **RF-03** Equipos y QR | Código automático, QR legible, estados | — | `test_equipos.py` (3) | `equipos.api.test.ts` (1), `EtiquetaEstado.test.tsx` (1) | `estado_equipo_test.dart` (3), `etiqueta_estado_test.dart` (1) | CP-09, CP-11 |
 | **RF-04** Asignar equipo | Solo a empleados activos; el estado concuerda con el empleado | Reglas en BD (0004) | `test_empleado_con_equipos_no_se_desactiva` | — | `Equipo.desdeMapa` | CP-07, CP-10 |

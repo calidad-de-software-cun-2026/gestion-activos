@@ -123,10 +123,10 @@ values
   ),
   (
     '30000000-0000-0000-0000-000000000002',
-    '10000000-0000-0000-0000-000000000005',
+    '10000000-0000-0000-0000-000000000004',
     (select id from auth.users where email = 'tecnico2@prueba.local'),
     'correctivo',
-    'Diagnóstico de falla de fusor; equipo dado de baja.',
+    'Diagnóstico de falla de hardware; equipo en mantenimiento.',
     current_date - 20
   )
 on conflict (id) do update set

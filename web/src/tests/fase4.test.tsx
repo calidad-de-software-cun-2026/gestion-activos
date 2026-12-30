@@ -93,7 +93,9 @@ describe('Reglas de mantenimiento (RF-09)', () => {
 describe('Formato del dashboard (RF-11)', () => {
   it('muestra "—" sin cierres y acepta solo 7, 30 o 90 días', () => {
     expect(formatoHoras(null)).toBe('—');
-    expect(formatoHoras(12.5)).toBe('12,5 h');
+    expect(formatoHoras(24)).toBe('1 día');
+    expect(formatoHoras(36)).toBe('1,5 días');
+    expect(formatoHoras(12)).toBe('0,5 días');
     expect(periodoDesdeUrl('90')).toBe(90);
     expect(periodoDesdeUrl('45')).toBe(30);
     expect(periodoDesdeUrl(null)).toBe(30);

@@ -12,8 +12,13 @@ export function SinAccesoPagina({ estado }: { estado: EstadoSesion }) {
   const navigate = useNavigate();
 
   const salir = async () => {
-    await cerrarSesion();
-    navigate('/login', { replace: true });
+    try {
+      await cerrarSesion();
+    } catch {
+      // Navegamos igual: el estado de auth local se limpia al recibir el evento.
+    } finally {
+      navigate('/login', { replace: true });
+    }
   };
 
   const mensaje = estado.error ?? 'Tu cuenta no tiene acceso a esta página.';

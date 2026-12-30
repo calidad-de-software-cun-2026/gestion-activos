@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { MessageSquareWarning } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
 import { Pestanas } from '../../shared/ui/pestanas';
-import { useTickets } from '../tickets/useTickets';
+import { useContadorTicketsEmpleado, useTicketsEmpleado } from '../tickets/useTickets';
 import { ListaTickets } from '../tickets/TarjetaTicket';
 
 type Vista = 'en_curso' | 'cerrados';
@@ -13,10 +13,8 @@ export function EmpleadoTicketsPagina() {
   const perfil = usePerfil();
   const [params, setParams] = useSearchParams();
   const vista: Vista = params.get('vista') === 'cerrados' ? 'cerrados' : 'en_curso';
-  const { data: tickets = [], isLoading, error } = useTickets();
-  const mios = tickets.filter((t) => t.creado_por === perfil.id);
-  const enCurso = mios.filter((t) => t.estado !== 'cerrado');
-  const lista = vista === 'en_curso' ? enCurso : mios.filter((t) => t.estado === 'cerrado');
+  const { data: tickets = [], isLoading, error } = useTicketsEmpleado(perfil.id, vista);
+  const { data: enCursoCount = 0 } = useContadorTicketsEmpleado(perfil.id);
 
   return (
     <div className="space-y-6">
@@ -39,12 +37,12 @@ export function EmpleadoTicketsPagina() {
         valor={vista}
         onCambiar={(v) => setParams(v === 'cerrados' ? { vista: v } : {}, { replace: true })}
         opciones={[
-          { valor: 'en_curso', etiqueta: 'En curso', contador: enCurso.length },
+          { valor: 'en_curso', etiqueta: 'En curso', contador: enCursoCount },
           { valor: 'cerrados', etiqueta: 'Cerrados' },
         ]}
       />
       <ListaTickets
-        tickets={lista}
+        tickets={tickets}
         cargando={isLoading}
         error={error}
         rutaDetalle={(t) => `/empleado/tickets/${t.id}`}

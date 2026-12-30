@@ -38,11 +38,24 @@ class AuthRepositorio {
 
     final data = await cliente
         .from('perfiles')
-        .select('id, nombre, rol, activo')
+        .select('id, nombre, rol, activo, debe_cambiar_contrasena')
         .eq('id', usuario.id)
         .maybeSingle();
 
     if (data == null) return null;
     return Perfil.desdeMapa(Map<String, dynamic>.from(data));
+  }
+
+  /// Cambia la contraseña del usuario con sesión. Usado al primer ingreso.
+  Future<void> cambiarContrasena(String nueva) async {
+    await cliente.auth.updateUser(UserAttributes(password: nueva));
+  }
+
+  /// Quita la marca de cambio de contraseña pendiente. Usado tras cambiarla.
+  Future<void> marcarContrasenaCambiada(String usuarioId) async {
+    await cliente
+        .from('perfiles')
+        .update({'debe_cambiar_contrasena': false})
+        .eq('id', usuarioId);
   }
 }

@@ -1,0 +1,8 @@
+# Copia este archivo como key.properties y completa los valores.
+# key.properties está ignorado por Git: nunca subas las llaves.
+# Para crear el keystore:
+#   keytool -genkey -v -keystore gestion-activos.jks -keyalg RSA -keysize 2048 -validity 10000 -alias gestion-activos
+storeFile=gestion-activos.jks
+storePassword=CAMBIA_ESTA_CLAVE
+keyAlias=gestion-activos
+keyPassword=CAMBIA_ESTA_CLAVE

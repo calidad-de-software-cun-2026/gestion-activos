@@ -11,10 +11,12 @@ export function periodoDesdeUrl(valor: string | null): number {
   return (PERIODOS as readonly number[]).includes(n) ? n : PERIODO_POR_DEFECTO;
 }
 
-/** "12,5 h", o "—" cuando no hubo cierres en el periodo (null no es 0). */
+/** "1 día", "1,5 días", o "—" cuando no hubo cierres en el periodo (null no es 0). */
 export function formatoHoras(horas: number | null): string {
   if (horas === null || horas === undefined) return '—';
-  return `${horas.toLocaleString('es-CO', { maximumFractionDigits: 1 })} h`;
+  const dias = horas / 24;
+  const texto = dias.toLocaleString('es-CO', { maximumFractionDigits: 1 });
+  return `${texto} ${texto === '1' ? 'día' : 'días'}`;
 }
 
 const ORDEN_TICKETS = ['abierto', 'asignado', 'en_proceso', 'resuelto', 'cerrado'];

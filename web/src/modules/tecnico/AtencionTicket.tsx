@@ -19,16 +19,21 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
   const [diagnostico, setDiagnostico] = useState(ticket.diagnostico ?? '');
   const [solucion, setSolucion] = useState(ticket.solucion ?? '');
   const [fecha, setFecha] = useState(ticket.fecha_atencion?.slice(0, 10) ?? '');
+  const [conSeguimiento, setConSeguimiento] = useState(!!ticket.fecha_seguimiento);
+  const [fechaSeguimiento, setFechaSeguimiento] = useState(ticket.fecha_seguimiento?.slice(0, 10) ?? '');
   const [confirmar, setConfirmar] = useState(false);
 
   const siguiente = siguienteEstadoTecnico(ticket.estado);
   const editable = siguiente !== null;
-  const esResolver = siguiente === 'resuelto';
+  const esAsignado = ticket.estado === 'asignado';
   const completo = puedeResolver(diagnostico, solucion);
+  // Este formulario solo se muestra en En Proceso: el seguimiento es opcional
+  // y solo existe mientras el ticket está en ese estado (0018).
   const datos = {
     diagnostico: diagnostico.trim(),
     solucion: solucion.trim(),
     fecha_atencion: fecha || null,
+    fecha_seguimiento: conSeguimiento ? (fechaSeguimiento || null) : null,
   };
 
   const ejecutar = async (accion: Parameters<typeof atender.mutateAsync>[0], exito: string) => {
@@ -59,6 +64,29 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
             ? 'Esperando la revisión del administrador.'
             : 'El ticket está cerrado.'}
         </p>
+      </Card>
+    );
+  }
+
+  // Mientras el ticket está Asignado no se escriben diagnóstico ni solución:
+  // el técnico primero inicia la atención y recién ahí aparece el formulario.
+  if (esAsignado) {
+    return (
+      <Card className="p-6">
+        <h2 className="text-[16px] font-semibold text-texto">Atención</h2>
+        <p className="mt-2 text-[14px] text-texto-secundario">
+          El ticket está asignado. Inicia la atención para registrar el diagnóstico y la solución.
+        </p>
+        <div className="mt-4">
+          <Button
+            disabled={atender.isPending}
+            onClick={() =>
+              ejecutar({ ticketId: ticket.id, estado: 'en_proceso' }, 'Atención iniciada')
+            }
+          >
+            {atender.isPending ? 'Iniciando...' : 'Empezar atención'}
+          </Button>
+        </div>
       </Card>
     );
   }
@@ -99,6 +127,37 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
             onChange={(e) => setFecha(e.target.value)}
           />
         </div>
+
+        <div className="flex flex-col gap-3 rounded-control border border-borde p-4">
+          <div className="flex items-center gap-2">
+            <input
+              id="con-seguimiento"
+              type="checkbox"
+              className="h-4 w-4 rounded border-borde text-primario focus:ring-primario"
+              checked={conSeguimiento}
+              onChange={(e) => setConSeguimiento(e.target.checked)}
+            />
+            <Label htmlFor="con-seguimiento" className="mb-0 cursor-pointer font-medium">
+              Requiere seguimiento posterior
+            </Label>
+          </div>
+
+          {conSeguimiento && (
+            <div className="ml-6 max-w-[220px] animate-in fade-in slide-in-from-top-1 duration-200">
+              <Label htmlFor="fecha-seguimiento">Próximo seguimiento</Label>
+              <Input
+                id="fecha-seguimiento"
+                type="date"
+                min={fechaLocalHoy()}
+                value={fechaSeguimiento}
+                onChange={(e) => setFechaSeguimiento(e.target.value)}
+              />
+              <p className="mt-1 text-[12px] text-texto-secundario">
+                El ticket se mantendrá En Proceso hasta esta fecha.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
       <div className="mt-6 flex flex-wrap gap-2">
         <Button
@@ -109,17 +168,17 @@ export function AtencionTicket({ ticket }: { ticket: Ticket }) {
           Guardar
         </Button>
         <Button
-          disabled={atender.isPending || (esResolver && !completo)}
-          onClick={() =>
-            esResolver
-              ? setConfirmar(true)
-              : ejecutar({ ticketId: ticket.id, datos, estado: 'en_proceso' }, 'Atención iniciada')
-          }
+          disabled={atender.isPending || !completo || conSeguimiento}
+          onClick={() => setConfirmar(true)}
         >
-          {esResolver ? 'Marcar resuelto' : 'Empezar atención'}
+          Marcar resuelto
         </Button>
       </div>
-      {esResolver && !completo ? (
+      {conSeguimiento ? (
+        <p className="mt-2 text-[12px] text-error">
+          No puedes resolver un ticket que tiene seguimiento pendiente. Desactiva el seguimiento primero.
+        </p>
+      ) : !completo ? (
         <p className="mt-2 text-[12px] text-texto-secundario">
           Escribe el diagnóstico y la solución para resolver.
         </p>

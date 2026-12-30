@@ -1,24 +1,30 @@
-// Layout admin escritorio con NavigationRail. Capa: features/admin/presentation (RF-01).
+// Layout del admin: menú lateral en escritorio y menú inferior en el celular.
+// Capa: features/admin/presentation (RF-01).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/encabezado_inicio.dart';
+import '../../../shared/widgets/responsivo.dart';
 import 'menu_lateral_admin.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../reportes/presentation/dashboard_reportes.dart';
 import '../../tickets/domain/ticket.dart';
 import '../../tickets/presentation/tickets_providers.dart';
 
-/// Shell de escritorio para admin. Usado por rutas /admin/*.
+/// Shell del admin. Usado por rutas /admin/*.
 class LayoutAdminEscritorio extends ConsumerWidget {
   final Widget child;
   final int indice;
   final ValueChanged<int> alSeleccionar;
+
+  /// true en un detalle (p. ej. /admin/equipos/:id): "atrás" vuelve a la lista.
+  final bool enDetalle;
   const LayoutAdminEscritorio({
     super.key,
     required this.child,
     required this.indice,
     required this.alSeleccionar,
+    this.enDetalle = false,
   });
 
   @override
@@ -32,6 +38,59 @@ class LayoutAdminEscritorio extends ConsumerWidget {
             ?.where((t) => t.estado == EstadoTicket.abierto)
             .length ??
         0;
+    if (esAngosto(context)) {
+      // Botón "atrás" de Android: detalle → lista → Inicio → salir de la app.
+      return PopScope(
+        canPop: indice == 0 && !enDetalle,
+        onPopInvokedWithResult: (salio, _) {
+          if (!salio) alSeleccionar(enDetalle ? indice : 0);
+        },
+        child: Scaffold(
+          appBar: barraDeInicio(
+            nombre: perfil?.nombre ?? '',
+            rol: 'Administrador',
+            alSalir: () =>
+                ref.read(sesionControllerProvider.notifier).cerrarSesion(),
+          ),
+          body: child,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: indice,
+            onDestinationSelected: alSeleccionar,
+            destinations: [
+              const NavigationDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard),
+                label: 'Inicio',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.computer_outlined),
+                selectedIcon: Icon(Icons.computer),
+                label: 'Equipos',
+              ),
+              const NavigationDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people),
+                label: 'Usuarios',
+              ),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: sinAsignar > 0,
+                  label: Text('$sinAsignar'),
+                  child: const Icon(Icons.confirmation_number_outlined),
+                ),
+                selectedIcon: Badge(
+                  isLabelVisible: sinAsignar > 0,
+                  label: Text('$sinAsignar'),
+                  child: const Icon(Icons.confirmation_number),
+                ),
+                label: 'Tickets',
+                tooltip: '$sinAsignar tickets sin asignar',
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       body: Row(
         children: [
@@ -161,21 +220,25 @@ class InicioAdminPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final perfil = ref.watch(sesionControllerProvider).perfil;
+    final angosto = esAngosto(context);
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(espacio24),
+      padding: margenPantalla(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Hola, ${perfil?.nombre ?? ''}',
-            style: Theme.of(context).textTheme.headlineMedium,
-          ),
-          const SizedBox(height: espacio4),
+          // En el celular el saludo ya está en la barra de arriba.
+          if (!angosto) ...[
+            Text(
+              'Hola, ${perfil?.nombre ?? ''}',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            const SizedBox(height: espacio4),
+          ],
           const Text(
             'Este es el resumen de tickets, equipos y mantenimientos.',
             style: TextStyle(color: colorTextoSecundario),
           ),
-          const SizedBox(height: espacio32),
+          SizedBox(height: angosto ? espacio24 : espacio32),
           const DashboardReportes(),
         ],
       ),

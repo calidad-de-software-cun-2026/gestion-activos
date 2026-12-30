@@ -15,7 +15,8 @@ class CargaTecnico {
   final String id;
   final String nombre;
   final int activos;
-  const CargaTecnico(this.id, this.nombre, this.activos);
+  final bool disponible;
+  const CargaTecnico(this.id, this.nombre, this.activos, this.disponible);
 }
 
 class TicketsRepositorio {
@@ -28,12 +29,24 @@ class TicketsRepositorio {
       .toList();
 
   /// Todos los tickets que el usuario puede ver (el admin ve todos por RLS).
-  Future<List<Ticket>> listar() async => _mapear(
-    await supabase
-        .from('tickets')
-        .select(_columnas)
-        .order('creado_en', ascending: false),
-  );
+  Future<List<Ticket>> listar() async {
+    await _devolverVencidosLazy();
+    return _mapear(
+      await supabase
+          .from('tickets')
+          .select(_columnas)
+          .order('creado_en', ascending: false),
+    );
+  }
+
+  /// Devuelve a la cola los tickets vencidos (lazy). Si falla, no rompe la pantalla.
+  Future<void> _devolverVencidosLazy() async {
+    try {
+      await supabase.rpc('devolver_tickets_vencidos', params: {'p_horas': 4});
+    } catch (_) {
+      // Si la migración no está aplicada o el rol no es admin, ignoramos.
+    }
+  }
 
   Future<List<Ticket>> listarDeEmpleado(String usuarioId) async => _mapear(
     await supabase
@@ -145,6 +158,7 @@ class TicketsRepositorio {
             e['id'] as String,
             e['nombre'] as String,
             (e['activos'] as num).toInt(),
+            e['disponible'] as bool? ?? ((e['activos'] as num).toInt() < 4),
           ),
         )
         .toList(),

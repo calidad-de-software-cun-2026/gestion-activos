@@ -1,13 +1,8 @@
 // Datos del empleado en Supabase. Capa: módulo empleado (RF-05).
+import { extraerMensaje } from '../../core/api.helpers';
 import { supabase } from '../../core/supabase';
 import type { Equipo } from '../equipos/equipos.api';
 import type { PrioridadTicket } from '../tickets/tickets.api';
-
-function error(e: unknown, respaldo: string) {
-  if (e && typeof e === 'object' && 'message' in e)
-    return String((e as { message: string }).message);
-  return respaldo;
-}
 
 export async function listarMisEquipos(usuarioId: string): Promise<Equipo[]> {
   const { data, error: e } = await supabase
@@ -15,7 +10,7 @@ export async function listarMisEquipos(usuarioId: string): Promise<Equipo[]> {
     .select('*')
     .eq('asignado_a', usuarioId)
     .order('codigo');
-  if (e) throw new Error(error(e, 'No se pudieron cargar tus equipos'));
+  if (e) throw new Error(extraerMensaje(e, 'No se pudieron cargar tus equipos'));
   return (data ?? []) as Equipo[];
 }
 
@@ -33,6 +28,6 @@ export async function crearTicket(datos: NuevoTicket): Promise<{ id: string }> {
     .insert({ ...datos, descripcion: datos.descripcion.trim() })
     .select('id')
     .single();
-  if (e) throw new Error(error(e, 'No se pudo enviar el reporte'));
+  if (e) throw new Error(extraerMensaje(e, 'No se pudo enviar el reporte'));
   return data as { id: string };
 }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/responsivo.dart';
 import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
 import 'boton_asignar_auto.dart';
@@ -97,7 +98,7 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
         ),
       ),
       data: (t) => SingleChildScrollView(
-        padding: const EdgeInsets.all(espacio24),
+        padding: margenPantalla(context),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -107,7 +108,12 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
               label: const Text('Tickets'),
             ),
             const SizedBox(height: espacio8),
-            Row(
+            // Título y acciones: en el celular las acciones bajan a otra línea.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: espacio8,
+              runSpacing: espacio8,
               children: [
                 Text(
                   'Ticket ${t.equipoCodigo ?? ''}',
@@ -116,55 +122,73 @@ class AdminTicketDetallePantalla extends ConsumerWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const Spacer(),
-                if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
-                  BotonAsignarAuto(ticketId: t.id),
-                for (final a in accionesAdmin(t.estado))
-                  Padding(
-                    padding: const EdgeInsets.only(left: espacio8),
-                    child: a == AccionAdmin.descartar
-                        ? OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: colorError,
+                Wrap(
+                  spacing: espacio8,
+                  runSpacing: espacio8,
+                  children: [
+                    if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
+                      BotonAsignarAuto(ticketId: t.id),
+                    for (final a in accionesAdmin(t.estado))
+                      a == AccionAdmin.descartar
+                          ? OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: colorError,
+                              ),
+                              onPressed: () => _ejecutar(context, ref, t, a),
+                              child: Text(etiquetaAccionAdmin(a)),
+                            )
+                          : FilledButton.tonal(
+                              onPressed: () => _ejecutar(context, ref, t, a),
+                              child: Text(etiquetaAccionAdmin(a)),
                             ),
-                            onPressed: () => _ejecutar(context, ref, t, a),
-                            child: Text(etiquetaAccionAdmin(a)),
-                          )
-                        : FilledButton.tonal(
-                            onPressed: () => _ejecutar(context, ref, t, a),
-                            child: Text(etiquetaAccionAdmin(a)),
-                          ),
-                  ),
+                  ],
+                ),
               ],
             ),
             const SizedBox(height: espacio24),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    children: [
-                      ResumenReporte(ticket: t),
-                      const SizedBox(height: espacio16),
-                      AtencionLectura(ticket: t),
-                      const SizedBox(height: espacio16),
-                      FotosTicket(ticketId: t.id),
-                    ],
+            // En el celular las dos columnas se apilan.
+            if (esAngosto(context))
+              Column(
+                children: [
+                  ResumenReporte(ticket: t),
+                  const SizedBox(height: espacio16),
+                  _Prioridad(ticket: t),
+                  const SizedBox(height: espacio16),
+                  AtencionLectura(ticket: t),
+                  const SizedBox(height: espacio16),
+                  FotosTicket(ticketId: t.id),
+                  const SizedBox(height: espacio16),
+                  SeguimientoTicket(ticketId: t.id),
+                ],
+              )
+            else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      children: [
+                        ResumenReporte(ticket: t),
+                        const SizedBox(height: espacio16),
+                        AtencionLectura(ticket: t),
+                        const SizedBox(height: espacio16),
+                        FotosTicket(ticketId: t.id),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: espacio24),
-                SizedBox(
-                  width: 340,
-                  child: Column(
-                    children: [
-                      _Prioridad(ticket: t),
-                      const SizedBox(height: espacio16),
-                      SeguimientoTicket(ticketId: t.id),
-                    ],
+                  const SizedBox(width: espacio24),
+                  SizedBox(
+                    width: 340,
+                    child: Column(
+                      children: [
+                        _Prioridad(ticket: t),
+                        const SizedBox(height: espacio16),
+                        SeguimientoTicket(ticketId: t.id),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),
@@ -231,16 +255,53 @@ class _DialogoTecnico extends ConsumerWidget {
                 if (tecnicos.isEmpty) {
                   return const Text('No hay otros técnicos activos.');
                 }
-                return ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final t in tecnicos)
-                      ListTile(
-                        title: Text(t.nombre),
-                        subtitle: Text('${t.activos} tickets en curso'),
-                        onTap: () => Navigator.pop(context, t.id),
+                final hayDisponibles = tecnicos.any((t) => t.disponible);
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!hayDisponibles)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: espacio8),
+                          child: Text(
+                            'Todos los técnicos están al máximo (4 tickets activos).',
+                            style: TextStyle(
+                              fontSize: tamano12,
+                              color: colorTextoSecundario,
+                            ),
+                          ),
+                        ),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final t in tecnicos)
+                              ListTile(
+                                enabled: t.disponible,
+                                title: Text(
+                                  t.nombre,
+                                  style: TextStyle(
+                                    color: t.disponible
+                                        ? null
+                                        : colorTextoSecundario,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  t.disponible
+                                      ? '${t.activos} de 4 tickets activos'
+                                      : '${t.activos} de 4 activos (lleno)',
+                                ),
+                                onTap: t.disponible
+                                    ? () => Navigator.pop(context, t.id)
+                                    : null,
+                              ),
+                          ],
+                        ),
                       ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),

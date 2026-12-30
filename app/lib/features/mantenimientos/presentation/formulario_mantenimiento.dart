@@ -59,7 +59,7 @@ class _FormularioMantenimientoState
       firstDate: DateTime(hoy.year - 5),
       lastDate: hoy,
     );
-    if (elegida != null) setState(() => _fecha = elegida);
+    if (elegida != null && mounted) setState(() => _fecha = elegida);
   }
 
   Future<void> _guardar() async {
