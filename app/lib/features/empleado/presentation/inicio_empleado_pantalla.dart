@@ -7,6 +7,7 @@ import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
 import '../../../core/plataforma.dart';
 import '../../../shared/widgets/encabezado_inicio.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../equipos/domain/equipo.dart';
@@ -132,6 +133,24 @@ class _TarjetaEquipo extends StatelessWidget {
                 ),
               ),
               EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
+              MenuAcciones(
+                nombre: e.codigo,
+                acciones: [
+                  AccionMenu(
+                    etiqueta: 'Historial',
+                    icono: Icons.history,
+                    alElegir: () =>
+                        context.push('/empleado/equipos/${e.id}/historial'),
+                  ),
+                  if (e.estado != EstadoEquipo.dadoDeBaja)
+                    AccionMenu(
+                      etiqueta: 'Reportar falla',
+                      icono: Icons.report_problem_outlined,
+                      alElegir: () =>
+                          context.push('/empleado/reportar', extra: e),
+                    ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: espacio8),
@@ -142,25 +161,15 @@ class _TarjetaEquipo extends StatelessWidget {
               color: colorTextoSecundario,
             ),
           ),
-          const SizedBox(height: espacio12),
-          Wrap(
-            spacing: espacio8,
-            runSpacing: espacio8,
-            children: [
-              if (e.estado != EstadoEquipo.dadoDeBaja)
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/empleado/reportar', extra: e),
-                  icon: const Icon(Icons.report_problem_outlined, size: 18),
-                  label: const Text('Reportar falla'),
-                ),
-              TextButton.icon(
-                onPressed: () =>
-                    context.push('/empleado/equipos/${e.id}/historial'),
-                icon: const Icon(Icons.history, size: 18),
-                label: const Text('Historial'),
-              ),
-            ],
-          ),
+          // La acción más usada queda a la vista además de estar en el menú.
+          if (e.estado != EstadoEquipo.dadoDeBaja) ...[
+            const SizedBox(height: espacio12),
+            OutlinedButton.icon(
+              onPressed: () => context.push('/empleado/reportar', extra: e),
+              icon: const Icon(Icons.report_problem_outlined, size: 18),
+              label: const Text('Reportar falla'),
+            ),
+          ],
         ],
       ),
     );
@@ -177,6 +186,19 @@ class _MisTickets extends ConsumerWidget {
       textoVacio: 'Aún no has reportado fallas',
       onRecargar: () => ref.refresh(ticketsEmpleadoProvider.future),
       onAbrir: (t) => context.push('/empleado/tickets/${t.id}'),
+      acciones: (t) => [
+        AccionMenu(
+          etiqueta: 'Ver ticket',
+          icono: Icons.visibility_outlined,
+          alElegir: () => context.push('/empleado/tickets/${t.id}'),
+        ),
+        AccionMenu(
+          etiqueta: 'Historial del equipo',
+          icono: Icons.history,
+          alElegir: () =>
+              context.push('/empleado/equipos/${t.equipoId}/historial'),
+        ),
+      ],
     );
   }
 }

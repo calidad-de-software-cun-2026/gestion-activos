@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../equipos/domain/equipo.dart';
 import '../../tickets/presentation/tickets_providers.dart';
@@ -160,7 +161,30 @@ class MisMantenimientos extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.history),
+                    contentPadding: const EdgeInsets.only(
+                      left: espacio16,
+                      right: espacio8,
+                    ),
+                    trailing: MenuAcciones(
+                      nombre:
+                          'el mantenimiento de ${m.equipoCodigo ?? 'equipo'}',
+                      acciones: [
+                        AccionMenu(
+                          etiqueta: 'Historial del equipo',
+                          icono: Icons.history,
+                          alElegir: () => context.push(
+                            '/tecnico/equipos/${m.equipoId}/historial',
+                          ),
+                        ),
+                        AccionMenu(
+                          etiqueta: 'Registrar mantenimiento',
+                          icono: Icons.build_outlined,
+                          alElegir: () => context.push(
+                            '/tecnico/equipos/${m.equipoId}/mantenimiento',
+                          ),
+                        ),
+                      ],
+                    ),
                     onTap: () => context.push(
                       '/tecnico/equipos/${m.equipoId}/historial',
                     ),

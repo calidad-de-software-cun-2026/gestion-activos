@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/plataforma.dart';
 import '../../../shared/widgets/encabezado_inicio.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/menu_pestanas.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../../mantenimientos/presentation/pantallas_mantenimiento.dart';
@@ -68,6 +69,26 @@ class _ListaTecnico extends ConsumerWidget {
           : 'No tienes tickets por atender',
       onRecargar: () => ref.refresh(ticketsTecnicoProvider(resueltos).future),
       onAbrir: (t) => context.push('/tecnico/tickets/${t.id}'),
+      acciones: (t) => [
+        AccionMenu(
+          etiqueta: 'Ver ticket',
+          icono: Icons.visibility_outlined,
+          alElegir: () => context.push('/tecnico/tickets/${t.id}'),
+        ),
+        AccionMenu(
+          etiqueta: 'Historial del equipo',
+          icono: Icons.history,
+          alElegir: () =>
+              context.push('/tecnico/equipos/${t.equipoId}/historial'),
+        ),
+        AccionMenu(
+          etiqueta: 'Registrar mantenimiento',
+          icono: Icons.build_outlined,
+          alElegir: () => context.push(
+            '/tecnico/equipos/${t.equipoId}/mantenimiento?tipo=correctivo',
+          ),
+        ),
+      ],
     );
   }
 }

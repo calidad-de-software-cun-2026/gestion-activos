@@ -1,9 +1,8 @@
 // Botón "Asignar automáticamente" del detalle de ticket del admin. Capa: features/tickets/presentation (RF-12).
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
-import 'tickets_providers.dart';
+import 'acciones_ticket.dart';
 
 /// Regla RF-12: el backend asigna al técnico activo con menos tickets activos.
 class BotonAsignarAuto extends ConsumerStatefulWidget {
@@ -18,20 +17,9 @@ class _BotonAsignarAutoState extends ConsumerState<BotonAsignarAuto> {
   bool _cargando = false;
 
   Future<void> _asignar() async {
-    final mensajero = ScaffoldMessenger.of(context);
     setState(() => _cargando = true);
-    try {
-      final nombre = await ref
-          .read(ticketsRepoProvider)
-          .asignarAutomatico(widget.ticketId);
-      ref.invalidate(ticketProvider(widget.ticketId));
-      ref.invalidate(eventosTicketProvider(widget.ticketId));
-      mensajero.showSnackBar(SnackBar(content: Text('Asignado a $nombre')));
-    } catch (e) {
-      mensajero.showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
-    } finally {
-      if (mounted) setState(() => _cargando = false);
-    }
+    await asignarTicketAutomatico(context, ref, widget.ticketId);
+    if (mounted) setState(() => _cargando = false);
   }
 
   @override

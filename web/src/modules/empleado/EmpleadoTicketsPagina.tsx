@@ -1,6 +1,6 @@
 // Tickets del empleado en la web. Capa: módulo empleado (RF-05, RF-10).
 import { Link, useSearchParams } from 'react-router-dom';
-import { MessageSquareWarning } from 'lucide-react';
+import { Eye, History, MessageSquareWarning } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
 import { Pestanas } from '../../shared/ui/pestanas';
 import { useContadorTicketsEmpleado, useTicketsEmpleado } from '../tickets/useTickets';
@@ -46,6 +46,14 @@ export function EmpleadoTicketsPagina() {
         cargando={isLoading}
         error={error}
         rutaDetalle={(t) => `/empleado/tickets/${t.id}`}
+        acciones={(t) => [
+          { etiqueta: 'Ver ticket', icono: Eye, to: `/empleado/tickets/${t.id}` },
+          {
+            etiqueta: 'Historial del equipo',
+            icono: History,
+            to: `/empleado/equipos/${t.equipo_id}/historial`,
+          },
+        ]}
         vacio={
           vista === 'en_curso'
             ? {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_ticket.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../tickets/domain/ticket.dart';
 import '../../tickets/presentation/widgets_ticket.dart';
 import '../domain/mantenimiento.dart';
@@ -29,7 +30,8 @@ List<EventoHistorial> filtrarHistorial(
 class HistorialEquipo extends ConsumerStatefulWidget {
   final String equipoId;
   final void Function(String ticketId)? alTocarTicket;
-  final Widget Function(EventoHistorial evento)? accionesMantenimiento;
+  final List<AccionMenu> Function(EventoHistorial evento)?
+  accionesMantenimiento;
   const HistorialEquipo({
     super.key,
     required this.equipoId,
@@ -102,7 +104,7 @@ class _HistorialEquipoState extends ConsumerState<HistorialEquipo> {
                         ev.origen == OrigenHistorial.mantenimiento &&
                             widget.accionesMantenimiento != null
                         ? widget.accionesMantenimiento!(ev)
-                        : null,
+                        : const [],
                   ),
                   const SizedBox(height: espacio12),
                 ],
@@ -118,8 +120,12 @@ class _HistorialEquipoState extends ConsumerState<HistorialEquipo> {
 class _FilaHistorial extends StatelessWidget {
   final EventoHistorial evento;
   final VoidCallback? alTocar;
-  final Widget? acciones;
-  const _FilaHistorial({required this.evento, this.alTocar, this.acciones});
+  final List<AccionMenu> acciones;
+  const _FilaHistorial({
+    required this.evento,
+    required this.acciones,
+    this.alTocar,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -155,6 +161,10 @@ class _FilaHistorial extends StatelessWidget {
                       color: colorTextoSecundario,
                     ),
                   ),
+                  MenuAcciones(
+                    nombre: 'el mantenimiento del ${fechaDia(evento.fecha)}',
+                    acciones: acciones,
+                  ),
                 ],
               ),
               const SizedBox(height: espacio8),
@@ -186,7 +196,6 @@ class _FilaHistorial extends StatelessWidget {
                   color: colorTextoSecundario,
                 ),
               ),
-              ?acciones,
             ],
           ),
         ),

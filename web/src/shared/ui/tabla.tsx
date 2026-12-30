@@ -6,6 +6,18 @@ export interface Columna<T> {
   encabezado: string;
   renderizar: (fila: T) => ReactNode;
   alineacion?: 'izquierda' | 'derecha';
+  /** Se oculta en celulares; su dato debe mostrarse en otra columna. */
+  ocultarEnMovil?: boolean;
+  /** Queda pegada al borde derecho: siempre visible aunque la tabla se desplace. */
+  fija?: boolean;
+}
+
+function claseColumna<T>(c: Columna<T>) {
+  return [
+    c.alineacion === 'derecha' ? 'text-right' : '',
+    c.ocultarEnMovil ? 'hidden sm:table-cell' : '',
+    c.fija ? 'sticky right-0 w-px bg-superficie group-hover:bg-hover-fila' : '',
+  ].join(' ');
 }
 
 /** Tabla de datos estándar. Usada por listados web. */
@@ -29,9 +41,11 @@ export function TablaDatos<T>({
             {columnas.map((c) => (
               <th
                 key={c.clave}
-                className={`whitespace-nowrap px-3 py-3 font-medium ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
+                className={`whitespace-nowrap px-3 py-3 font-medium ${claseColumna(c)}`}
               >
-                {c.encabezado}
+                <span className={c.fija ? 'sr-only sm:not-sr-only' : undefined}>
+                  {c.encabezado}
+                </span>
               </th>
             ))}
           </tr>
@@ -45,7 +59,7 @@ export function TablaDatos<T>({
               {columnas.map((c) => (
                 <td
                   key={c.clave}
-                  className={`whitespace-nowrap px-3 py-3 text-texto ${c.alineacion === 'derecha' ? 'text-right' : ''}`}
+                  className={`whitespace-nowrap px-3 text-texto ${c.fija ? 'py-1' : 'py-3'} ${claseColumna(c)}`}
                 >
                   {c.renderizar(fila)}
                 </td>

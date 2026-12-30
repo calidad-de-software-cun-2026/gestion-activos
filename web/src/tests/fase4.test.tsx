@@ -123,7 +123,7 @@ describe('Historial del equipo (RF-10)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mantenimientos' }));
     expect(screen.queryByText('No enciende la pantalla')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Editar', hidden: true })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Tickets' }));
     expect(screen.queryByText('Mantenimiento preventivo')).not.toBeInTheDocument();

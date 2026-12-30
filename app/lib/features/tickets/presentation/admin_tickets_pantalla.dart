@@ -5,8 +5,12 @@ import 'package:go_router/go_router.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_ticket.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/responsivo.dart';
+import '../../../shared/widgets/tabla_con_acciones.dart';
+import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
+import 'acciones_ticket.dart';
 import 'tickets_providers.dart';
 import 'widgets_ticket.dart';
 
@@ -44,6 +48,27 @@ class AdminTicketsPantalla extends ConsumerStatefulWidget {
 class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
   FiltroTickets _filtro = FiltroTickets.pendientes;
   String _busqueda = '';
+
+  List<AccionMenu> _acciones(Ticket t) => [
+    AccionMenu(
+      etiqueta: 'Ver detalle',
+      icono: Icons.visibility_outlined,
+      alElegir: () => context.go('/admin/tickets/${t.id}'),
+    ),
+    if (t.estado == EstadoTicket.abierto && t.tecnicoId == null)
+      AccionMenu(
+        etiqueta: 'Asignar automáticamente',
+        icono: Icons.auto_mode,
+        alElegir: () => asignarTicketAutomatico(context, ref, t.id),
+      ),
+    for (final a in accionesAdmin(t.estado))
+      AccionMenu(
+        etiqueta: etiquetaAccionAdmin(a),
+        icono: iconoAccionAdmin(a),
+        peligro: a == AccionAdmin.descartar,
+        alElegir: () => ejecutarAccionTicket(context, ref, t, a),
+      ),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -102,7 +127,9 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
                         .where(
                           (t) =>
                               q.isEmpty ||
-                              (t.equipoCodigo ?? '').toLowerCase().contains(q) ||
+                              (t.equipoCodigo ?? '').toLowerCase().contains(
+                                q,
+                              ) ||
                               t.descripcion.toLowerCase().contains(q),
                         )
                         .toList()
@@ -126,51 +153,47 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
                     itemBuilder: (context, i) => TarjetaTicket(
                       ticket: filas[i],
                       onTap: () => context.go('/admin/tickets/${filas[i].id}'),
+                      acciones: _acciones(filas[i]),
                     ),
                   );
                 }
-                return SingleChildScrollView(
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: DataTable(
-                      showCheckboxColumn: false,
-                      columns: const [
-                        DataColumn(label: Text('Equipo')),
-                        DataColumn(label: Text('Descripción')),
-                        DataColumn(label: Text('Prioridad')),
-                        DataColumn(label: Text('Estado')),
-                        DataColumn(label: Text('Reportó')),
-                        DataColumn(label: Text('Técnico')),
-                        DataColumn(label: Text('Creado')),
-                      ],
-                      rows: [
-                        for (final t in filas)
-                          DataRow(
-                            onSelectChanged: (_) =>
-                                context.go('/admin/tickets/${t.id}'),
-                            cells: [
-                              DataCell(Text(t.equipoCodigo ?? '—')),
-                              DataCell(
-                                SizedBox(
-                                  width: 260,
-                                  child: Text(
-                                    t.descripcion,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
+                return TablaConAcciones(
+                  columnas: const [
+                    'EQUIPO',
+                    'DESCRIPCIÓN',
+                    'PRIORIDAD',
+                    'ESTADO',
+                    'REPORTÓ',
+                    'TÉCNICO',
+                    'CREADO',
+                  ],
+                  filas: [
+                    for (final t in filas)
+                      FilaConAcciones(
+                        alTocar: () => context.go('/admin/tickets/${t.id}'),
+                        celdas: [
+                          DataCell(Text(t.equipoCodigo ?? '—')),
+                          DataCell(
+                            SizedBox(
+                              width: 260,
+                              child: Text(
+                                t.descripcion,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              DataCell(
-                                IndicadorPrioridad(prioridad: t.prioridad),
-                              ),
-                              DataCell(EtiquetaEstadoTicket(estado: t.estado)),
-                              DataCell(Text(t.creadorNombre ?? '—')),
-                              DataCell(Text(t.tecnicoNombre ?? 'Sin asignar')),
-                              DataCell(Text(haceCuanto(t.creadoEn))),
-                            ],
+                            ),
                           ),
-                      ],
-                    ),
-                  ),
+                          DataCell(IndicadorPrioridad(prioridad: t.prioridad)),
+                          DataCell(EtiquetaEstadoTicket(estado: t.estado)),
+                          DataCell(Text(t.creadorNombre ?? '—')),
+                          DataCell(Text(t.tecnicoNombre ?? 'Sin asignar')),
+                          DataCell(Text(haceCuanto(t.creadoEn))),
+                        ],
+                        menu: MenuAcciones(
+                          nombre: 'el ticket de ${t.equipoCodigo ?? 'equipo'}',
+                          acciones: _acciones(t),
+                        ),
+                      ),
+                  ],
                 );
               },
             ),

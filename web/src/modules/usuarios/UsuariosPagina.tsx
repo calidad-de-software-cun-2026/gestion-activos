@@ -1,5 +1,6 @@
 // Pantalla de usuarios admin. Capa: módulo usuarios/presentación (RF-02).
 import { useMemo, useState } from 'react';
+import { Ban, CircleCheck, KeyRound, Pencil } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
@@ -11,13 +12,12 @@ import { useToast } from '../../shared/ui/toast';
 import { EstadoVacio } from '../../shared/ui/vacio';
 import { TablaDatos, type Columna } from '../../shared/ui/tabla';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
+import { MenuAcciones, type AccionMenu } from '../../shared/ui/menuAcciones';
 import { useActivarUsuario, useDesactivarUsuario, useUsuarios } from './useUsuarios';
 import { NOMBRE_ROL, ROLES } from './usuarios.constantes';
 import { DialogoRestablecerContrasena } from './DialogoRestablecerContrasena';
 import { DialogoUsuario } from './DialogoUsuario';
 import type { Usuario } from './usuarios.api';
-
-const BOTON = 'px-3 py-1.5 text-[12px]';
 
 /** Página CRUD de usuarios. Usada por ruta /usuarios (RF-02). */
 export function UsuariosPagina() {
@@ -62,6 +62,34 @@ export function UsuariosPagina() {
     }
   };
 
+  const accionesDe = (u: Usuario): AccionMenu[] => {
+    const editar: AccionMenu = {
+      etiqueta: 'Editar',
+      icono: Pencil,
+      onElegir: () => setFormulario({ tipo: 'editar', usuario: u }),
+    };
+    if (u.id === miId) return [editar];
+    if (!u.activo)
+      return [
+        editar,
+        {
+          etiqueta: 'Activar',
+          icono: CircleCheck,
+          onElegir: () => setConfirmar({ usuario: u, accion: 'activar' }),
+        },
+      ];
+    return [
+      editar,
+      { etiqueta: 'Restablecer clave', icono: KeyRound, onElegir: () => setRestablecer(u) },
+      {
+        etiqueta: 'Desactivar',
+        icono: Ban,
+        peligro: true,
+        onElegir: () => setConfirmar({ usuario: u, accion: 'desactivar' }),
+      },
+    ];
+  };
+
   const columnas: Columna<Usuario>[] = [
     {
       clave: 'nombre',
@@ -72,15 +100,27 @@ export function UsuariosPagina() {
           {u.id === miId ? (
             <span className="ml-2 text-[12px] text-texto-secundario">(tú)</span>
           ) : null}
+          <span className="block max-w-[32vw] truncate text-[12px] text-texto-secundario sm:hidden">
+            {u.correo}
+          </span>
+          <span className="block text-[12px] text-texto-secundario sm:hidden">
+            {NOMBRE_ROL[u.rol]}
+          </span>
         </>
       ),
     },
     {
       clave: 'correo',
       encabezado: 'Correo',
+      ocultarEnMovil: true,
       renderizar: (u) => <span className="text-texto-secundario">{u.correo}</span>,
     },
-    { clave: 'rol', encabezado: 'Rol', renderizar: (u) => NOMBRE_ROL[u.rol] },
+    {
+      clave: 'rol',
+      encabezado: 'Rol',
+      ocultarEnMovil: true,
+      renderizar: (u) => NOMBRE_ROL[u.rol],
+    },
     {
       clave: 'estado',
       encabezado: 'Estado',
@@ -92,37 +132,8 @@ export function UsuariosPagina() {
       clave: 'acciones',
       encabezado: 'Acciones',
       alineacion: 'derecha',
-      renderizar: (u) => (
-        <div className="flex justify-end gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-          <Button
-            variante="secundario"
-            className={BOTON}
-            onClick={() => setFormulario({ tipo: 'editar', usuario: u })}
-          >
-            Editar
-          </Button>
-          {u.id !== miId ? (
-            <Button
-              variante="secundario"
-              className={BOTON}
-              onClick={() =>
-                setConfirmar({ usuario: u, accion: u.activo ? 'desactivar' : 'activar' })
-              }
-            >
-              {u.activo ? 'Desactivar' : 'Activar'}
-            </Button>
-          ) : null}
-          {u.id !== miId && u.activo ? (
-            <Button
-              variante="secundario"
-              className={BOTON}
-              onClick={() => setRestablecer(u)}
-            >
-              Restablecer clave
-            </Button>
-          ) : null}
-        </div>
-      ),
+      fija: true,
+      renderizar: (u) => <MenuAcciones nombre={u.nombre} acciones={accionesDe(u)} />,
     },
   ];
 

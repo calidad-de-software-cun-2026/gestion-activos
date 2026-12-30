@@ -1,6 +1,6 @@
 // Tickets del técnico en la web. Capa: módulo tecnico (RF-07).
 import { Link, useSearchParams } from 'react-router-dom';
-import { Wrench } from 'lucide-react';
+import { Eye, History, Wrench } from 'lucide-react';
 import { usePerfil } from '../../shared/layout/usePerfil';
 import { Pestanas } from '../../shared/ui/pestanas';
 import { useContadorTickets, useTicketsTecnico } from '../tickets/useTickets';
@@ -47,6 +47,19 @@ export function TecnicoTicketsPagina() {
         cargando={isLoading}
         error={error}
         rutaDetalle={(t) => `/tecnico/tickets/${t.id}`}
+        acciones={(t) => [
+          { etiqueta: 'Ver ticket', icono: Eye, to: `/tecnico/tickets/${t.id}` },
+          {
+            etiqueta: 'Historial del equipo',
+            icono: History,
+            to: `/tecnico/equipos/${t.equipo_id}/historial`,
+          },
+          {
+            etiqueta: 'Registrar mantenimiento',
+            icono: Wrench,
+            to: `/tecnico/mantenimientos/nuevo?equipo=${t.equipo_id}&tipo=correctivo`,
+          },
+        ]}
         vacio={
           vista === 'pendientes'
             ? {

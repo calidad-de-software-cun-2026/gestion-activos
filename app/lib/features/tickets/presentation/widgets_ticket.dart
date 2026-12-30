@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_ticket.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../domain/ticket.dart';
 import 'tickets_providers.dart';
 
@@ -29,7 +30,13 @@ String fechaCorta(String iso) {
 class TarjetaTicket extends StatelessWidget {
   final Ticket ticket;
   final VoidCallback onTap;
-  const TarjetaTicket({super.key, required this.ticket, required this.onTap});
+  final List<AccionMenu> acciones;
+  const TarjetaTicket({
+    super.key,
+    required this.ticket,
+    required this.onTap,
+    this.acciones = const [],
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -60,6 +67,10 @@ class TarjetaTicket extends StatelessWidget {
                     ),
                   ),
                   EtiquetaEstadoTicket(estado: ticket.estado),
+                  MenuAcciones(
+                    nombre: 'el ticket de ${ticket.equipoCodigo ?? 'equipo'}',
+                    acciones: acciones,
+                  ),
                 ],
               ),
               const SizedBox(height: espacio8),
@@ -100,12 +111,14 @@ class ListaTickets extends StatelessWidget {
   final String textoVacio;
   final Future<void> Function() onRecargar;
   final void Function(Ticket) onAbrir;
+  final List<AccionMenu> Function(Ticket)? acciones;
   const ListaTickets({
     super.key,
     required this.tickets,
     required this.textoVacio,
     required this.onRecargar,
     required this.onAbrir,
+    this.acciones,
   });
 
   @override
@@ -135,6 +148,7 @@ class ListaTickets extends StatelessWidget {
                 itemBuilder: (_, i) => TarjetaTicket(
                   ticket: lista[i],
                   onTap: () => onAbrir(lista[i]),
+                  acciones: acciones?.call(lista[i]) ?? const [],
                 ),
               ),
       ),

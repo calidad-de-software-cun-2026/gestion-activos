@@ -14,7 +14,9 @@ import '../../../core/plataforma.dart';
 import '../../../core/api/cliente_api.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/responsivo.dart';
+import '../../../shared/widgets/tabla_con_acciones.dart';
 import '../data/equipos_repositorio.dart';
 import '../domain/equipo.dart';
 
@@ -79,41 +81,76 @@ class _Tabla extends ConsumerWidget {
   final List<Equipo> lista;
   const _Tabla({required this.lista});
 
-  /// Botones de cada equipo; los mismos en la tabla y en las tarjetas.
-  List<Widget> _acciones(BuildContext context, WidgetRef ref, Equipo e) => [
-    TextButton(
-      onPressed: () => showDialog(
-        context: context,
-        builder: (_) => _DialogoQr(equipo: e, ref: ref),
-      ),
-      child: const Text('QR'),
-    ),
-    if (e.estado != EstadoEquipo.dadoDeBaja)
-      TextButton(
-        onPressed: () => showDialog(
-          context: context,
-          builder: (_) => _DialogoAsignar(equipo: e, ref: ref),
+  /// Las mismas opciones en la tabla y en las tarjetas.
+  Widget _menu(BuildContext context, WidgetRef ref, Equipo e) {
+    final deBaja = e.estado == EstadoEquipo.dadoDeBaja;
+    final enMantenimiento = e.estado == EstadoEquipo.enMantenimiento;
+    return MenuAcciones(
+      nombre: e.codigo,
+      acciones: [
+        AccionMenu(
+          etiqueta: 'Ver detalle',
+          icono: Icons.visibility_outlined,
+          alElegir: () => context.go('/admin/equipos/${e.id}'),
         ),
-        child: const Text('Asignar'),
-      ),
-    if (e.asignadoA != null)
-      TextButton(
-        onPressed: () => _accion(context, ref, e, {
-          'estado': 'disponible',
-          'asignado_a': null,
-        }, '¿Devolver ${e.codigo}?'),
-        child: const Text('Devolver'),
-      ),
-    if (e.estado != EstadoEquipo.dadoDeBaja &&
-        e.estado != EstadoEquipo.asignado)
-      TextButton(
-        onPressed: () => _accion(context, ref, e, {
-          'estado': 'dado_de_baja',
-          'asignado_a': null,
-        }, '¿Dar de baja ${e.codigo}? Sus tickets abiertos se cerrarán automáticamente.'),
-        child: const Text('Baja'),
-      ),
-  ];
+        AccionMenu(
+          etiqueta: 'Ver QR',
+          icono: Icons.qr_code,
+          alElegir: () => showDialog(
+            context: context,
+            builder: (_) => _DialogoQr(equipo: e, ref: ref),
+          ),
+        ),
+        if (!deBaja)
+          AccionMenu(
+            etiqueta: 'Asignar',
+            icono: Icons.person_add_alt_outlined,
+            alElegir: () => showDialog(
+              context: context,
+              builder: (_) => _DialogoAsignar(equipo: e, ref: ref),
+            ),
+          ),
+        if (e.asignadoA != null)
+          AccionMenu(
+            etiqueta: 'Devolver',
+            icono: Icons.undo,
+            alElegir: () => _accion(context, ref, e, {
+              'estado': 'disponible',
+              'asignado_a': null,
+            }, '¿Devolver ${e.codigo} y marcarlo disponible?'),
+          ),
+        if (!deBaja && !enMantenimiento)
+          AccionMenu(
+            etiqueta: 'Enviar a mantenimiento',
+            icono: Icons.build_outlined,
+            alElegir: () => _accion(context, ref, e, {
+              'estado': 'en_mantenimiento',
+            }, '¿Enviar ${e.codigo} a mantenimiento?'),
+          ),
+        if (enMantenimiento)
+          AccionMenu(
+            etiqueta: 'Marcar disponible',
+            icono: Icons.check_circle_outline,
+            alElegir: () => _accion(context, ref, e, {
+              'estado': 'disponible',
+            }, '¿Marcar ${e.codigo} como disponible?'),
+          ),
+        if (!deBaja && e.estado != EstadoEquipo.asignado)
+          AccionMenu(
+            etiqueta: 'Dar de baja',
+            icono: Icons.cancel_outlined,
+            peligro: true,
+            alElegir: () => _accion(
+              context,
+              ref,
+              e,
+              {'estado': 'dado_de_baja', 'asignado_a': null},
+              '¿Dar de baja ${e.codigo}? Sus tickets abiertos se cerrarán automáticamente.',
+            ),
+          ),
+      ],
+    );
+  }
 
   String _marcaModelo(Equipo e) => [
     e.marca,
@@ -148,9 +185,9 @@ class _Tabla extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(
                   espacio16,
+                  espacio8,
+                  espacio8,
                   espacio16,
-                  espacio8,
-                  espacio8,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,7 +205,7 @@ class _Tabla extends ConsumerWidget {
                           ),
                         ),
                         EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
-                        const SizedBox(width: espacio8),
+                        _menu(context, ref, e),
                       ],
                     ),
                     const SizedBox(height: espacio4),
@@ -184,7 +221,6 @@ class _Tabla extends ConsumerWidget {
                         'Asignado a ${e.asignadoNombre}',
                         style: const TextStyle(fontSize: tamano12),
                       ),
-                    Wrap(spacing: 4, children: _acciones(context, ref, e)),
                   ],
                 ),
               ),
@@ -193,58 +229,37 @@ class _Tabla extends ConsumerWidget {
         },
       );
     }
-    return Container(
-      decoration: BoxDecoration(
-        color: colorSuperficie,
-        border: Border.all(color: colorBorde),
-        borderRadius: BorderRadius.circular(radioTarjeta),
-      ),
-      child: SingleChildScrollView(
-        child: DataTable(
-          headingTextStyle: const TextStyle(
-            fontSize: tamano12,
-            color: colorTextoSecundario,
-            fontWeight: FontWeight.w500,
-          ),
-          dataTextStyle: const TextStyle(fontSize: tamano14, color: colorTexto),
-          columns: const [
-            DataColumn(label: Text('CÓDIGO')),
-            DataColumn(label: Text('TIPO')),
-            DataColumn(label: Text('MARCA/MODELO')),
-            DataColumn(label: Text('ESTADO')),
-            DataColumn(label: Text('ASIGNADO A')),
-            DataColumn(label: Text('ACCIONES')),
-          ],
-          rows: lista
-              .map(
-                (e) => DataRow(
-                  cells: [
-                    DataCell(
-                      Text(
-                        e.codigo,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                          color: colorPrimario,
-                          fontFeatures: [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      onTap: () => context.go('/admin/equipos/${e.id}'),
-                    ),
-                    DataCell(Text(e.tipo)),
-                    DataCell(Text(_marcaModelo(e))),
-                    DataCell(
-                      EtiquetaEstado(estado: estadoEquipoATexto(e.estado)),
-                    ),
-                    DataCell(Text(e.asignadoNombre ?? '—')),
-                    DataCell(
-                      Wrap(spacing: 4, children: _acciones(context, ref, e)),
-                    ),
-                  ],
+    return TablaConAcciones(
+      columnas: const [
+        'CÓDIGO',
+        'TIPO',
+        'MARCA/MODELO',
+        'ESTADO',
+        'ASIGNADO A',
+      ],
+      filas: [
+        for (final e in lista)
+          FilaConAcciones(
+            celdas: [
+              DataCell(
+                Text(
+                  e.codigo,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w500,
+                    color: colorPrimario,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
                 ),
-              )
-              .toList(),
-        ),
-      ),
+                onTap: () => context.go('/admin/equipos/${e.id}'),
+              ),
+              DataCell(Text(e.tipo)),
+              DataCell(Text(_marcaModelo(e))),
+              DataCell(EtiquetaEstado(estado: estadoEquipoATexto(e.estado))),
+              DataCell(Text(e.asignadoNombre ?? '—')),
+            ],
+            menu: _menu(context, ref, e),
+          ),
+      ],
     );
   }
 
@@ -327,9 +342,7 @@ class _DialogoCrearState extends State<_DialogoCrear> {
             value: tipoSel,
             decoration: const InputDecoration(labelText: 'Tipo de equipo'),
             items: tiposEquipo
-                .map(
-                  (t) => DropdownMenuItem<String>(value: t, child: Text(t)),
-                )
+                .map((t) => DropdownMenuItem<String>(value: t, child: Text(t)))
                 .toList(),
             onChanged: (v) => setState(() => tipoSel = v ?? tiposEquipo.first),
           ),
