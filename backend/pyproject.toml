@@ -3,7 +3,9 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+# B008: FastAPI usa Depends(...) como valor por defecto; es el patrón oficial.
+ignore = ["B008"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

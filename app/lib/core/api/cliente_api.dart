@@ -15,6 +15,8 @@ class ErrorApi implements Exception {
 
 /// Cliente para endpoints backend. Usado por repositorios de features.
 class ClienteApi {
+  static const _tiempoEspera = Duration(seconds: 20);
+
   final SupabaseClient _supabase;
   final http.Client _http;
   ClienteApi(this._supabase, {http.Client? clienteHttp})
@@ -27,10 +29,9 @@ class ClienteApi {
 
   Future<T> getJson<T>(String ruta, T Function(dynamic json) mapear) async {
     final token = _supabase.auth.currentSession?.accessToken;
-    final resp = await _http.get(
-      Uri.parse('$apiUrl$ruta'),
-      headers: _headers(token),
-    );
+    final resp = await _http
+        .get(Uri.parse('$apiUrl$ruta'), headers: _headers(token))
+        .timeout(_tiempoEspera);
     return _manejar(resp, mapear);
   }
 
@@ -40,11 +41,13 @@ class ClienteApi {
     T Function(dynamic json) mapear,
   ) async {
     final token = _supabase.auth.currentSession?.accessToken;
-    final resp = await _http.post(
-      Uri.parse('$apiUrl$ruta'),
-      headers: _headers(token),
-      body: jsonEncode(cuerpo),
-    );
+    final resp = await _http
+        .post(
+          Uri.parse('$apiUrl$ruta'),
+          headers: _headers(token),
+          body: jsonEncode(cuerpo),
+        )
+        .timeout(_tiempoEspera);
     return _manejar(resp, mapear);
   }
 
@@ -54,20 +57,21 @@ class ClienteApi {
     T Function(dynamic json) mapear,
   ) async {
     final token = _supabase.auth.currentSession?.accessToken;
-    final resp = await _http.patch(
-      Uri.parse('$apiUrl$ruta'),
-      headers: _headers(token),
-      body: jsonEncode(cuerpo),
-    );
+    final resp = await _http
+        .patch(
+          Uri.parse('$apiUrl$ruta'),
+          headers: _headers(token),
+          body: jsonEncode(cuerpo),
+        )
+        .timeout(_tiempoEspera);
     return _manejar(resp, mapear);
   }
 
   Future<List<int>> getBytes(String ruta) async {
     final token = _supabase.auth.currentSession?.accessToken;
-    final resp = await _http.get(
-      Uri.parse('$apiUrl$ruta'),
-      headers: _headers(token),
-    );
+    final resp = await _http
+        .get(Uri.parse('$apiUrl$ruta'), headers: _headers(token))
+        .timeout(_tiempoEspera);
     if (resp.statusCode >= 400) {
       throw _errorDesde(resp);
     }
@@ -81,7 +85,15 @@ class ClienteApi {
     if (resp.body.isEmpty) {
       return mapear(<String, dynamic>{});
     }
-    final json = jsonDecode(resp.body);
+    final dynamic json;
+    try {
+      json = jsonDecode(resp.body);
+    } catch (_) {
+      throw ErrorApi(
+        'Respuesta inválida del servidor',
+        estado: resp.statusCode,
+      );
+    }
     return mapear(json);
   }
 
@@ -95,4 +107,7 @@ class ClienteApi {
     } catch (_) {}
     return ErrorApi('Error API ${resp.statusCode}', estado: resp.statusCode);
   }
+
+  /// Cierra el cliente HTTP interno. Usado al descartar el repositorio.
+  void dispose() => _http.close();
 }

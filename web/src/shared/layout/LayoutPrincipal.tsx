@@ -17,9 +17,8 @@ import {
 } from 'lucide-react';
 import { cerrarSesion } from '../../modules/auth/auth.api';
 import type { Perfil, Rol } from '../../modules/auth/auth.api';
-import type { Ticket as TicketDatos } from '../../modules/tickets/tickets.api';
 import { Button } from '../ui/button';
-import { useTickets } from '../../modules/tickets/useTickets';
+import { useContadorTickets } from '../../modules/tickets/useTickets';
 import { Avatar, Marca } from './marca';
 
 const NOMBRE_ROL = { admin: 'Administrador', tecnico: 'Técnico', empleado: 'Empleado' } as const;
@@ -29,8 +28,7 @@ interface Enlace {
   icono: LucideIcon;
   /** Solo el inicio del admin ("/") se marca únicamente con la ruta exacta. */
   exacto?: boolean;
-  /** Número que se muestra al lado (pendientes de ese rol). */
-  contar?: (tickets: TicketDatos[]) => number;
+  /** Texto del contador de pendientes para este enlace, si aplica. */
   etiquetaContador?: string;
 }
 
@@ -44,7 +42,6 @@ const ENLACES: Record<Rol, Enlace[]> = {
       etiqueta: 'Tickets',
       icono: Ticket,
       // Tickets abiertos sin técnico: lo primero que el admin debe atender.
-      contar: (t) => t.filter((x) => x.estado === 'abierto' && !x.tecnico_id).length,
       etiquetaContador: 'tickets sin asignar',
     },
   ],
@@ -53,7 +50,6 @@ const ENLACES: Record<Rol, Enlace[]> = {
       to: '/tecnico/tickets',
       etiqueta: 'Mis tickets',
       icono: ClipboardList,
-      contar: (t) => t.filter((x) => x.estado === 'asignado' || x.estado === 'en_proceso').length,
       etiquetaContador: 'tickets por atender',
     },
     { to: '/tecnico/mantenimientos', etiqueta: 'Mantenimientos', icono: Wrench },
@@ -82,8 +78,8 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const menuMovil = useRef<HTMLElement>(null);
-  // La BD solo devuelve los tickets que este rol puede ver (se actualiza por Realtime).
-  const { data: tickets = [] } = useTickets();
+  // Un conteo, no la lista completa: se actualiza sola por Realtime.
+  const { data: pendientes = 0 } = useContadorTickets(perfil.rol, perfil.id);
   const enlaces = ENLACES[perfil.rol];
 
   // En el menú deslizable, trae a la vista la opción activa.
@@ -93,8 +89,13 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
   }, [pathname]);
 
   const salir = async () => {
-    await cerrarSesion();
-    navigate('/login', { replace: true });
+    try {
+      await cerrarSesion();
+    } catch {
+      // Navegamos igual: el estado de auth local se limpia al recibir el evento.
+    } finally {
+      navigate('/login', { replace: true });
+    }
   };
 
   return (
@@ -107,7 +108,7 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
           Menú
         </div>
         <nav aria-label="Menú principal" className="space-y-1 px-3">
-          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, contar, etiquetaContador }) => (
+          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, etiquetaContador }) => (
             <NavLink
               key={to}
               to={to}
@@ -129,7 +130,9 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
                     }
                   />
                   <span>{etiqueta}</span>
-                  {contar ? <Contador valor={contar(tickets)} etiqueta={etiquetaContador} /> : null}
+                  {etiquetaContador ? (
+                    <Contador valor={pendientes} etiqueta={etiquetaContador} />
+                  ) : null}
                 </>
               )}
             </NavLink>
@@ -169,7 +172,7 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
           aria-label="Menú principal"
           className="menu-deslizable flex snap-x gap-2 overflow-x-auto scroll-smooth px-4 pb-3"
         >
-          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, contar, etiquetaContador }) => (
+          {enlaces.map(({ to, etiqueta, icono: Icono, exacto, etiquetaContador }) => (
             <NavLink
               key={to}
               to={to}
@@ -180,7 +183,9 @@ export function LayoutPrincipal({ perfil }: { perfil: Perfil }) {
             >
               <Icono size={16} />
               <span>{etiqueta}</span>
-              {contar ? <Contador valor={contar(tickets)} etiqueta={etiquetaContador} /> : null}
+              {etiquetaContador ? (
+                <Contador valor={pendientes} etiqueta={etiquetaContador} />
+              ) : null}
             </NavLink>
           ))}
         </nav>

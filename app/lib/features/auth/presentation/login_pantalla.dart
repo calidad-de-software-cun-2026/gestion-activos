@@ -44,6 +44,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
           .read(sesionControllerProvider.notifier)
           .iniciarSesion(_correoCtrl.text.trim(), _contrasenaCtrl.text);
     } on AuthApiException catch (e) {
+      if (!mounted) return;
       // Solo las credenciales malas dicen "incorrectos"; lo demás muestra su causa real.
       setState(
         () => _error = e.code == 'invalid_credentials'
@@ -51,6 +52,7 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
             : 'No se pudo iniciar sesión (${e.code ?? e.statusCode}).',
       );
     } catch (e) {
+      if (!mounted) return;
       setState(() => _error = mensajeDeError(e));
     } finally {
       if (mounted) setState(() => _cargando = false);
@@ -72,26 +74,20 @@ class _LoginPantallaState extends ConsumerState<LoginPantalla> {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [colorPrimario, colorPrimarioHover],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.inventory_2_outlined,
-                color: Colors.white,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.asset(
+                'assets/images/cundesk.jpg',
+                width: 48,
+                height: 48,
+                fit: BoxFit.cover,
+                alignment: Alignment.topCenter,
               ),
             ),
           ),
           const SizedBox(height: espacio24),
           const Text(
-            'Gestión de Activos',
+            'CunDesk',
             style: TextStyle(
               fontSize: 26,
               fontWeight: FontWeight.w600,

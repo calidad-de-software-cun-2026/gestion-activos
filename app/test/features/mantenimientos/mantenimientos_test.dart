@@ -188,8 +188,10 @@ void main() {
       expect(r.ticketsPorEstado['abierto'], 2);
       expect(r.equiposConMasTickets.single.descripcion, 'Laptop');
       expect(formatoHoras(r.horasPromedioCierre), '—');
-      expect(formatoHoras(12.5), '12,5 h');
-      expect(formatoHoras(3), '3 h');
+      expect(formatoHoras(24), '1 día');
+      expect(formatoHoras(36), '1,5 días');
+      expect(formatoHoras(12), '0,5 días');
+      expect(formatoHoras(48), '2 días');
     });
   });
 }

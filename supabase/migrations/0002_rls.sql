@@ -47,12 +47,16 @@ using (public.mi_rol() = 'admin');
 -- EQUIPOS
 -- =====================
 
--- Equipos: cualquier usuario activo puede ver equipos.
-create policy equipos_select_usuarios_activos
+-- Equipos: admin y técnicos pueden ver todos los equipos.
+-- Los empleados solo pueden ver los equipos que tienen asignados.
+create policy equipos_select_restringido
 on public.equipos
 for select
 to authenticated
-using (public.mi_rol() is not null);
+using (
+  public.mi_rol() in ('admin', 'tecnico')
+  or (public.mi_rol() = 'empleado' and asignado_a = auth.uid())
+);
 
 -- Equipos: solo admin puede crear equipos.
 create policy equipos_insert_admin
@@ -211,12 +215,24 @@ using (public.mi_rol() = 'admin');
 -- MANTENIMIENTOS
 -- =====================
 
--- Mantenimientos: cualquier usuario activo puede ver mantenimientos.
-create policy mantenimientos_select_usuarios_activos
+-- Mantenimientos: admin y técnicos pueden ver todos los mantenimientos.
+-- Los empleados solo pueden ver mantenimientos de sus propios equipos.
+create policy mantenimientos_select_restringido
 on public.mantenimientos
 for select
 to authenticated
-using (public.mi_rol() is not null);
+using (
+  public.mi_rol() in ('admin', 'tecnico')
+  or (
+    public.mi_rol() = 'empleado'
+    and exists (
+      select 1
+      from public.equipos e
+      where e.id = equipo_id
+        and e.asignado_a = auth.uid()
+    )
+  )
+);
 
 -- Mantenimientos: admin puede crear mantenimientos.
 create policy mantenimientos_insert_admin

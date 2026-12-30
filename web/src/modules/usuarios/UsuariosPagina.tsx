@@ -1,6 +1,6 @@
 // Pantalla de usuarios admin. Capa: módulo usuarios/presentación (RF-02).
 import { useMemo, useState } from 'react';
-import { useSesion } from '../auth/useSesion';
+import { usePerfil } from '../../shared/layout/usePerfil';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
@@ -13,6 +13,7 @@ import { TablaDatos, type Columna } from '../../shared/ui/tabla';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
 import { useActivarUsuario, useDesactivarUsuario, useUsuarios } from './useUsuarios';
 import { NOMBRE_ROL, ROLES } from './usuarios.constantes';
+import { DialogoRestablecerContrasena } from './DialogoRestablecerContrasena';
 import { DialogoUsuario } from './DialogoUsuario';
 import type { Usuario } from './usuarios.api';
 
@@ -20,8 +21,8 @@ const BOTON = 'px-3 py-1.5 text-[12px]';
 
 /** Página CRUD de usuarios. Usada por ruta /usuarios (RF-02). */
 export function UsuariosPagina() {
-  const sesion = useSesion();
-  const miId = sesion.perfil?.id;
+  const perfil = usePerfil();
+  const miId = perfil.id;
   const { data, isLoading, error } = useUsuarios();
   const desactivar = useDesactivarUsuario();
   const activar = useActivarUsuario();
@@ -36,6 +37,7 @@ export function UsuariosPagina() {
     usuario: Usuario;
     accion: 'desactivar' | 'activar';
   } | null>(null);
+  const [restablecer, setRestablecer] = useState<Usuario | null>(null);
 
   const usuarios = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
@@ -108,6 +110,15 @@ export function UsuariosPagina() {
               }
             >
               {u.activo ? 'Desactivar' : 'Activar'}
+            </Button>
+          ) : null}
+          {u.id !== miId && u.activo ? (
+            <Button
+              variante="secundario"
+              className={BOTON}
+              onClick={() => setRestablecer(u)}
+            >
+              Restablecer clave
             </Button>
           ) : null}
         </div>
@@ -194,6 +205,13 @@ export function UsuariosPagina() {
         onConfirmar={confirmarAccion}
         cargando={desactivar.isPending || activar.isPending}
       />
+      {restablecer ? (
+        <DialogoRestablecerContrasena
+          key={restablecer.id}
+          usuario={restablecer}
+          onCerrar={() => setRestablecer(null)}
+        />
+      ) : null}
     </div>
   );
 }

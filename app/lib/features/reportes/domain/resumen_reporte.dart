@@ -75,11 +75,13 @@ class ResumenReporte {
   );
 }
 
-/// "12,5 h", o "—" si no hubo cierres.
+/// "1 día", "1,5 días", o "—" si no hubo cierres.
 String formatoHoras(double? horas) {
   if (horas == null) return '—';
-  final texto = horas == horas.roundToDouble()
-      ? horas.toStringAsFixed(0)
-      : horas.toStringAsFixed(1).replaceAll('.', ',');
-  return '$texto h';
+  final dias = horas / 24;
+  final redondeado = double.parse(dias.toStringAsFixed(1));
+  final texto = redondeado == redondeado.roundToDouble()
+      ? redondeado.toStringAsFixed(0)
+      : redondeado.toStringAsFixed(1).replaceAll('.', ',');
+  return '$texto ${texto == '1' ? 'día' : 'días'}';
 }

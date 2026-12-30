@@ -13,4 +13,7 @@ def obtener_supabase_admin() -> Client:
     """Crea el cliente Supabase con llave secreta. Usado solo en backend."""
 
     configuracion = obtener_configuracion()
-    return create_client(configuracion.supabase_url, configuracion.supabase_secret_key)
+    return create_client(
+        configuracion.supabase_url,
+        configuracion.supabase_secret_key.get_secret_value(),
+    )

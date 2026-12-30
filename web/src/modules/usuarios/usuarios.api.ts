@@ -37,3 +37,8 @@ export const desactivarUsuario = (id: string) =>
 /** Activa usuario. */
 export const activarUsuario = (id: string) =>
   llamarApi<{ ok: boolean }>(`/usuarios/${id}/activar`, { method: 'POST' });
+/** Restablece contraseña temporal de un usuario. Retorna la contraseña generada. */
+export const restablecerContrasena = (id: string) =>
+  llamarApi<{ contrasena_temporal: string }>(`/usuarios/${id}/restablecer-contrasena`, {
+    method: 'POST',
+  });

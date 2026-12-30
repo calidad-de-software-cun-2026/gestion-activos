@@ -34,6 +34,34 @@ export function useSesion(): EstadoSesion {
   useEffect(() => {
     let montado = true;
 
+    const cerrarSeguro = async () => {
+      try {
+        await cerrarSesion();
+      } catch {
+        // Un fallo al cerrar (p. ej. red) no debe dejar la UI bloqueada: el
+        // estado local ya quedó limpio con el siguiente evento de auth.
+      }
+    };
+
+    const CODIGOS_DE_AUTH = new Set([
+      'bad_jwt',
+      'invalid_jwt',
+      'jwt_expired',
+      'not_authenticated',
+      'refresh_token_not_found',
+      'session_not_found',
+      'user_not_found',
+    ]);
+
+    const esErrorDeAutenticacion = (error: unknown) => {
+      const info = error as { code?: string; status?: number } | null;
+      return (
+        info?.status === 401 ||
+        info?.status === 403 ||
+        (info?.code !== undefined && CODIGOS_DE_AUTH.has(info.code))
+      );
+    };
+
     const procesar = async (sesion: Session | null) => {
       if (!montado) return;
       const usuarioId = sesion?.user.id ?? null;
@@ -65,15 +93,22 @@ export function useSesion(): EstadoSesion {
           // Regla RF-01: perfil vacío o inactivo cierra la sesión y avisa, sin bucles.
           mensajePendiente.current = MENSAJE_DESACTIVADA;
           usuarioCargado.current = null;
-          await cerrarSesion();
+          await cerrarSeguro();
           return;
         }
         setEstado({ sesion, perfil, cargando: false, error: null });
-      } catch {
+      } catch (error) {
         if (!montado || miVersion !== version.current) return;
         usuarioCargado.current = null;
-        mensajePendiente.current = 'No se pudo cargar el perfil. Revisa tu conexión.';
-        await cerrarSesion();
+        const mensaje = 'No se pudo cargar el perfil. Revisa tu conexión.';
+        // Solo cerramos la sesión ante un error real de autenticación. Un fallo
+        // de red es transitorio: conservamos la sesión para poder reintentar.
+        if (esErrorDeAutenticacion(error)) {
+          mensajePendiente.current = mensaje;
+          await cerrarSeguro();
+          return;
+        }
+        setEstado({ sesion, perfil: null, cargando: false, error: mensaje });
       }
     };
 
@@ -81,7 +116,12 @@ export function useSesion(): EstadoSesion {
     const { data } = supabase.auth.onAuthStateChange((_evento, sesion) => {
       // Supabase recomienda no llamar a otros métodos suyos dentro del callback
       // (puede bloquearse); por eso se difiere con setTimeout.
-      setTimeout(() => void procesar(sesion), 0);
+      setTimeout(() => {
+        procesar(sesion).catch(() => {
+          if (!montado) return;
+          setEstado((previo) => (previo.cargando ? { ...previo, cargando: false } : previo));
+        });
+      }, 0);
     });
 
     return () => {

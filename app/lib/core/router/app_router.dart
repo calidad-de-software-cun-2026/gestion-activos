@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../features/admin/presentation/inicio_admin_pantalla.dart';
+import '../../features/auth/presentation/cambiar_contrasena_pantalla.dart';
 import '../../features/auth/presentation/login_pantalla.dart';
 import '../../features/auth/presentation/sesion_provider.dart';
 import '../../features/auth/presentation/sin_acceso_pantalla.dart';
@@ -19,10 +20,7 @@ import '../../features/tickets/presentation/empleado_ticket_detalle_pantalla.dar
 import '../../features/tickets/presentation/reportar_ticket_pantalla.dart';
 import '../../features/tickets/presentation/tecnico_ticket_detalle_pantalla.dart';
 import '../../features/usuarios/presentation/usuarios_pantalla.dart';
-import '../plataforma.dart';
 import 'redireccion.dart';
-
-export '../plataforma.dart' show esPlataformaEscritorio;
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final notificador = ref.watch(sesionCambioProvider);
@@ -35,8 +33,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         perfil: sesion.perfil,
         sesionActiva: sesion.sesion != null,
         ubicacion: state.matchedLocation,
-        esEscritorio: esPlataformaEscritorio(),
         cargando: sesion.cargando,
+        debeCambiarContrasena: sesion.perfil?.debeCambiarContrasena ?? false,
       );
     },
     routes: [
@@ -47,6 +45,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/sin-acceso',
         builder: (context, state) => const SinAccesoPantalla(),
+      ),
+      GoRoute(
+        path: '/cambiar-contrasena',
+        builder: (context, state) => const CambiarContrasenaPantalla(),
       ),
       ShellRoute(
         builder: (context, state, child) {

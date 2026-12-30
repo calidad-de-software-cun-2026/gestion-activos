@@ -6,7 +6,6 @@ import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_ticket.dart';
 import '../../../shared/widgets/responsivo.dart';
-import '../domain/acciones_admin.dart';
 import '../domain/ticket.dart';
 import 'tickets_providers.dart';
 import 'widgets_ticket.dart';
@@ -97,17 +96,20 @@ class _AdminTicketsPantallaState extends ConsumerState<AdminTicketsPantalla> {
               ),
               data: (lista) {
                 final q = _busqueda.trim().toLowerCase();
-                final filas = ordenarPorPrioridad(
-                  lista
-                      .where((t) => pasaFiltro(t, _filtro))
-                      .where(
-                        (t) =>
-                            q.isEmpty ||
-                            (t.equipoCodigo ?? '').toLowerCase().contains(q) ||
-                            t.descripcion.toLowerCase().contains(q),
-                      )
-                      .toList(),
-                );
+                final filas =
+                    lista
+                        .where((t) => pasaFiltro(t, _filtro))
+                        .where(
+                          (t) =>
+                              q.isEmpty ||
+                              (t.equipoCodigo ?? '').toLowerCase().contains(q) ||
+                              t.descripcion.toLowerCase().contains(q),
+                        )
+                        .toList()
+                      ..sort((a, b) {
+                        final porFecha = b.creadoEn.compareTo(a.creadoEn);
+                        return porFecha != 0 ? porFecha : b.id.compareTo(a.id);
+                      });
                 if (filas.isEmpty) {
                   return const Center(
                     child: Text(

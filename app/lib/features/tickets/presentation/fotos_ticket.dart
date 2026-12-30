@@ -33,6 +33,7 @@ class _FotosTicketState extends ConsumerState<FotosTicket> {
       maxWidth: 1600,
     );
     if (archivo == null) return;
+    if (!mounted) return;
     setState(() => _subiendo = true);
     try {
       final bytes = await archivo.readAsBytes();

@@ -16,21 +16,14 @@ class MarcaApp extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [colorPrimario, colorPrimarioHover],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const Icon(
-            Icons.inventory_2_outlined,
-            color: Colors.white,
-            size: 20,
+        ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: Image.asset(
+            'assets/images/cundesk.jpg',
+            width: 36,
+            height: 36,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
           ),
         ),
         const SizedBox(width: espacio12),
@@ -39,7 +32,7 @@ class MarcaApp extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Gestión de Activos',
+                'CunDesk',
                 style: TextStyle(
                   fontSize: tamano14,
                   fontWeight: FontWeight.w600,

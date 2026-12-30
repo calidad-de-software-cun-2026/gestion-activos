@@ -255,16 +255,53 @@ class _DialogoTecnico extends ConsumerWidget {
                 if (tecnicos.isEmpty) {
                   return const Text('No hay otros técnicos activos.');
                 }
-                return ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final t in tecnicos)
-                      ListTile(
-                        title: Text(t.nombre),
-                        subtitle: Text('${t.activos} tickets en curso'),
-                        onTap: () => Navigator.pop(context, t.id),
+                final hayDisponibles = tecnicos.any((t) => t.disponible);
+                return ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 320),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!hayDisponibles)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: espacio8),
+                          child: Text(
+                            'Todos los técnicos están al máximo (4 tickets activos).',
+                            style: TextStyle(
+                              fontSize: tamano12,
+                              color: colorTextoSecundario,
+                            ),
+                          ),
+                        ),
+                      Flexible(
+                        child: ListView(
+                          shrinkWrap: true,
+                          children: [
+                            for (final t in tecnicos)
+                              ListTile(
+                                enabled: t.disponible,
+                                title: Text(
+                                  t.nombre,
+                                  style: TextStyle(
+                                    color: t.disponible
+                                        ? null
+                                        : colorTextoSecundario,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  t.disponible
+                                      ? '${t.activos} de 4 tickets activos'
+                                      : '${t.activos} de 4 activos (lleno)',
+                                ),
+                                onTap: t.disponible
+                                    ? () => Navigator.pop(context, t.id)
+                                    : null,
+                              ),
+                          ],
+                        ),
                       ),
-                  ],
+                    ],
+                  ),
                 );
               },
             ),

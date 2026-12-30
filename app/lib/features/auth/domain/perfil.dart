@@ -18,12 +18,16 @@ class Perfil {
   /// Indica si el usuario está activo.
   final bool activo;
 
+  /// true = debe cambiar la contraseña antes de usar el sistema.
+  final bool debeCambiarContrasena;
+
   /// Crea un perfil. Usado por desdeMapa y pruebas.
   const Perfil({
     required this.id,
     required this.nombre,
     required this.rol,
     required this.activo,
+    this.debeCambiarContrasena = false,
   });
 
   /// Construye Perfil desde mapa de Supabase. Usado por AuthRepositorio.
@@ -42,6 +46,8 @@ class Perfil {
       nombre: mapa['nombre'] as String? ?? '',
       rol: rol,
       activo: mapa['activo'] as bool? ?? false,
+      debeCambiarContrasena:
+          mapa['debe_cambiar_contrasena'] as bool? ?? false,
     );
   }
 }

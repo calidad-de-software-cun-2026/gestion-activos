@@ -4,6 +4,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RutaProtegida } from './core/RutaProtegida';
 import { ProveedorToast } from './shared/ui/toast';
+import { CargandoPantalla } from './shared/ui/CargandoPantalla';
 import { useSesion } from './modules/auth/useSesion';
 import { LayoutPrincipal } from './shared/layout/LayoutPrincipal';
 
@@ -12,6 +13,11 @@ const LoginPagina = lazy(() =>
 );
 const SinAccesoPagina = lazy(() =>
   import('./modules/auth/SinAccesoPagina').then((m) => ({ default: m.SinAccesoPagina })),
+);
+const CambiarContrasenaPagina = lazy(() =>
+  import('./modules/auth/CambiarContrasenaPagina').then((m) => ({
+    default: m.CambiarContrasenaPagina,
+  })),
 );
 const InicioPagina = lazy(() =>
   import('./modules/inicio/InicioPagina').then((m) => ({ default: m.InicioPagina })),
@@ -76,7 +82,7 @@ const HistorialEquipoPagina = lazy(() =>
 );
 
 function Cargando() {
-  return <div className="p-8 text-[14px] text-texto-secundario">Cargando...</div>;
+  return <CargandoPantalla />;
 }
 
 /** Define el árbol de rutas de la aplicación web. Usada por main.tsx. */
@@ -90,6 +96,12 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<LoginPagina estado={estado} />} />
             <Route path="/sin-acceso" element={<SinAccesoPagina estado={estado} />} />
+            <Route element={<RutaProtegida estado={estado} />}>
+              <Route
+                path="/cambiar-contrasena"
+                element={<CambiarContrasenaPagina estado={estado} />}
+              />
+            </Route>
             <Route element={<RutaProtegida estado={estado} rolesPermitidos={['admin']} />}>
               <Route element={layout}>
                 <Route

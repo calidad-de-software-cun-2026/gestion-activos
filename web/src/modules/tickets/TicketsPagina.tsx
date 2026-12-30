@@ -1,5 +1,5 @@
 // Pantalla de lista de tickets admin. Capa: módulo tickets/presentación (RF-05).
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
@@ -7,11 +7,12 @@ import { Select } from '../../shared/ui/select';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { EtiquetaEstado, IndicadorPrioridad } from '../../shared/ui/badge';
 import { EstadoVacio } from '../../shared/ui/vacio';
+import { Paginacion } from '../../shared/ui/paginacion';
 import { TablaDatos } from '../../shared/ui/tabla';
-import { useTickets } from './useTickets';
+import { useTicketsPagina } from './useTickets';
 import type { Ticket } from './tickets.api';
 
-const PRIORIDAD_VALOR: Record<string, number> = { alta: 3, media: 2, baja: 1 };
+const POR_PAGINA = 20;
 
 function formatearFechaRelativa(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -24,8 +25,10 @@ function formatearFechaRelativa(iso: string) {
 
 /** Página de gestión de tickets. Usada por ruta /tickets (RF-05). */
 export function TicketsPagina() {
-  const { data, isLoading, error } = useTickets();
+  const [pagina, setPagina] = useState(1);
   const [busqueda, setBusqueda] = useState('');
+  const [busquedaAplicada, setBusquedaAplicada] = useState('');
+
   // El filtro de estado vive en la URL (?estado=) para que Inicio enlace a la lista filtrada.
   const [searchParams, setSearchParams] = useSearchParams();
   const filtroEstado = searchParams.get('estado') ?? 'pendientes';
@@ -33,30 +36,46 @@ export function TicketsPagina() {
     setSearchParams(valor === 'pendientes' ? {} : { estado: valor }, { replace: true });
   const [filtroPrioridad, setFiltroPrioridad] = useState('todos');
 
-  const tickets = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    const lista = (data ?? []).filter((t) => {
-      const estadoOk =
-        filtroEstado === 'todos' ||
-        (filtroEstado === 'pendientes' &&
-          ['abierto', 'asignado', 'en_proceso', 'resuelto'].includes(t.estado)) ||
-        (filtroEstado === 'en_atencion' && ['asignado', 'en_proceso'].includes(t.estado)) ||
-        t.estado === filtroEstado;
-      const prioridadOk = filtroPrioridad === 'todos' || t.prioridad === filtroPrioridad;
-      const qOk =
-        !q ||
-        (t.equipo?.codigo ?? '').toLowerCase().includes(q) ||
-        t.descripcion.toLowerCase().includes(q);
-      return estadoOk && prioridadOk && qOk;
-    });
+  // Esperamos a que el usuario deje de escribir para no consultar en cada tecla.
+  useEffect(() => {
+    const texto = busqueda.trim();
+    if (texto === busquedaAplicada) return;
+    const temporizador = setTimeout(() => {
+      setBusquedaAplicada(texto);
+      setPagina(1);
+    }, 350);
+    return () => clearTimeout(temporizador);
+  }, [busqueda, busquedaAplicada]);
 
-    return lista.sort((a, b) => {
-      const pA = PRIORIDAD_VALOR[a.prioridad] ?? 0;
-      const pB = PRIORIDAD_VALOR[b.prioridad] ?? 0;
-      if (pA !== pB) return pB - pA;
-      return new Date(a.creado_en).getTime() - new Date(b.creado_en).getTime();
-    });
-  }, [data, busqueda, filtroEstado, filtroPrioridad]);
+  const { data, isLoading, isFetching, isPlaceholderData, error, dataUpdatedAt } = useTicketsPagina(
+    pagina,
+    POR_PAGINA,
+    { estado: filtroEstado, prioridad: filtroPrioridad, busqueda: busquedaAplicada },
+  );
+
+  const tickets = data?.tickets ?? [];
+  const total = data?.total ?? 0;
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+  const paginaActual = Math.min(pagina, totalPaginas);
+
+  // Si los datos en tiempo real reducen el total, volvemos a una página válida.
+  useEffect(() => {
+    if (pagina > totalPaginas) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- ajuste defensivo de la página
+      setPagina(totalPaginas);
+    }
+  }, [pagina, totalPaginas]);
+
+  /** Cambiar un filtro vuelve a la primera página. */
+  const cambiarFiltro = (aplicar: () => void) => {
+    aplicar();
+    setPagina(1);
+  };
+
+  // La tabla se vuelve a montar cuando llegan los datos de la página nueva:
+  // así reproducimos la entrada suave una sola vez, sobre los datos definitivos.
+  const claveTabla = `${paginaActual}-${isPlaceholderData ? 'cargando' : dataUpdatedAt}`;
+  const animarEntrada = !isPlaceholderData;
 
   const columnas = [
     {
@@ -131,7 +150,10 @@ export function TicketsPagina() {
             />
           </div>
           <div className="w-[180px]">
-            <Select value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value)}>
+            <Select
+              value={filtroEstado}
+              onChange={(e) => cambiarFiltro(() => setFiltroEstado(e.target.value))}
+            >
               <option value="pendientes">Pendientes</option>
               <option value="todos">Todos los estados</option>
               <option value="en_atencion">En atención</option>
@@ -143,7 +165,10 @@ export function TicketsPagina() {
             </Select>
           </div>
           <div className="w-[160px]">
-            <Select value={filtroPrioridad} onChange={(e) => setFiltroPrioridad(e.target.value)}>
+            <Select
+              value={filtroPrioridad}
+              onChange={(e) => cambiarFiltro(() => setFiltroPrioridad(e.target.value))}
+            >
               <option value="todos">Todas prioridades</option>
               <option value="alta">Alta</option>
               <option value="media">Media</option>
@@ -163,17 +188,49 @@ export function TicketsPagina() {
             {error instanceof Error ? error.message : 'Error al cargar'}
           </p>
         ) : (
-          <TablaDatos
-            columnas={columnas}
-            filas={tickets}
-            claveFila={(t) => t.id}
-            estadoVacio={
-              <EstadoVacio
-                titulo="No hay tickets"
-                descripcion="No se encontraron tickets con los filtros actuales."
+          <div
+            key={claveTabla}
+            className={`transition-opacity duration-300 ${
+              isFetching ? 'opacity-50' : 'opacity-100'
+            } ${animarEntrada ? 'entrar-pagina' : ''}`}
+          >
+            <TablaDatos
+              columnas={columnas}
+              filas={tickets}
+              claveFila={(t) => t.id}
+              estadoVacio={
+                <EstadoVacio
+                  titulo="No hay tickets"
+                  descripcion="No se encontraron tickets con los filtros actuales."
+                />
+              }
+            />
+          </div>
+        )}
+
+        {!isLoading && !error && (
+          <div className="mt-4 flex flex-col gap-3 border-t border-borde pt-4 sm:flex-row sm:items-center sm:justify-between">
+            <p
+              aria-live="polite"
+              className="flex items-center gap-2 text-[14px] text-texto-secundario"
+            >
+              {isFetching && (
+                <span
+                  className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-borde border-t-primario"
+                  aria-hidden
+                />
+              )}
+              Página {paginaActual} de {totalPaginas} ({total} {total === 1 ? 'ticket' : 'tickets'})
+            </p>
+            {totalPaginas > 1 && (
+              <Paginacion
+                pagina={paginaActual}
+                totalPaginas={totalPaginas}
+                onCambiar={setPagina}
+                cargando={isFetching}
               />
-            }
-          />
+            )}
+          </div>
         )}
       </Card>
     </div>

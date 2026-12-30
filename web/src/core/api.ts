@@ -1,7 +1,16 @@
 // Cliente HTTP para el backend. Capa: core/infraestructura.
 import { supabase } from './supabase';
 
-const apiUrl = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+const apiUrl = (() => {
+  const configurada = import.meta.env.VITE_API_URL;
+  if (configurada) return configurada;
+  if (import.meta.env.PROD) {
+    throw new Error(
+      'Falta la variable de entorno VITE_API_URL. Configúrala para que la web pueda conectarse al backend en producción.',
+    );
+  }
+  return 'http://localhost:8000';
+})();
 
 async function obtenerToken() {
   const {
