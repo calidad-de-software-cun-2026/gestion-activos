@@ -6,6 +6,7 @@ import { Card } from '../../shared/ui/card';
 import { Badge } from '../../shared/ui/badge';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { EstadoVacio } from '../../shared/ui/vacio';
+import { MenuAcciones } from '../../shared/ui/menuAcciones';
 import { fechaHistorial } from '../mantenimientos/mantenimientos.reglas';
 import { useMisMantenimientos } from './useTecnico';
 
@@ -50,9 +51,26 @@ export function TecnicoMantenimientosPagina() {
                   <span className="text-[15px] font-semibold">{m.equipo?.codigo ?? 'Equipo'}</span>
                   <span className="text-[13px] text-texto-secundario">{m.equipo?.tipo}</span>
                 </div>
-                <Badge tono={m.tipo === 'preventivo' ? 'exito' : 'neutral'}>
-                  {m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo'}
-                </Badge>
+                <div className="-mr-2 -mt-2 flex items-center gap-1">
+                  <Badge tono={m.tipo === 'preventivo' ? 'exito' : 'neutral'}>
+                    {m.tipo === 'preventivo' ? 'Preventivo' : 'Correctivo'}
+                  </Badge>
+                  <MenuAcciones
+                    nombre={`el mantenimiento de ${m.equipo?.codigo ?? 'equipo'}`}
+                    acciones={[
+                      {
+                        etiqueta: 'Historial del equipo',
+                        icono: History,
+                        to: `/tecnico/equipos/${m.equipo_id}/historial`,
+                      },
+                      {
+                        etiqueta: 'Registrar mantenimiento',
+                        icono: Wrench,
+                        to: `/tecnico/mantenimientos/nuevo?equipo=${m.equipo_id}`,
+                      },
+                    ]}
+                  />
+                </div>
               </div>
               <p className="mt-1 text-[12px] text-texto-secundario">
                 {fechaHistorial(m.fecha, 'mantenimiento')}
@@ -60,12 +78,6 @@ export function TecnicoMantenimientosPagina() {
               {m.observaciones ? (
                 <p className="mt-2 line-clamp-2 text-[14px] text-texto">{m.observaciones}</p>
               ) : null}
-              <Link
-                to={`/tecnico/equipos/${m.equipo_id}/historial`}
-                className="mt-3 inline-flex items-center gap-1 text-[13px] font-medium text-primario hover:underline"
-              >
-                <History size={14} /> Historial del equipo
-              </Link>
             </Card>
           ))}
         </div>

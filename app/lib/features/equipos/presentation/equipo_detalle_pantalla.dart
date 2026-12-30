@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/tema/tokens.dart';
 import '../../../shared/widgets/etiqueta_estado.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/responsivo.dart';
 import '../../mantenimientos/presentation/formulario_mantenimiento.dart';
 import '../../mantenimientos/presentation/historial_equipo.dart';
@@ -63,10 +64,7 @@ class EquipoDetallePantalla extends ConsumerWidget {
                   OutlinedButton.icon(
                     onPressed: () => showDialog(
                       context: context,
-                      builder: (_) => _DialogoEditarEquipo(
-                        equipo: e,
-                        ref: ref,
-                      ),
+                      builder: (_) => _DialogoEditarEquipo(equipo: e, ref: ref),
                     ),
                     icon: const Icon(Icons.edit_outlined, size: 18),
                     label: const Text('Editar datos'),
@@ -185,8 +183,9 @@ class _DialogoEditarEquipoState extends State<_DialogoEditarEquipo> {
         'marca': marca.text.trim().isEmpty ? null : marca.text.trim(),
         'modelo': modelo.text.trim().isEmpty ? null : modelo.text.trim(),
         'serial': serial.text.trim().isEmpty ? null : serial.text.trim(),
-        'ubicacion':
-            ubicacion.text.trim().isEmpty ? null : ubicacion.text.trim(),
+        'ubicacion': ubicacion.text.trim().isEmpty
+            ? null
+            : ubicacion.text.trim(),
         'observaciones': observaciones.text.trim().isEmpty
             ? null
             : observaciones.text.trim(),
@@ -268,10 +267,7 @@ class _DialogoEditarEquipoState extends State<_DialogoEditarEquipo> {
                 padding: const EdgeInsets.only(top: espacio8),
                 child: Text(
                   error!,
-                  style: const TextStyle(
-                    color: colorError,
-                    fontSize: tamano12,
-                  ),
+                  style: const TextStyle(color: colorError, fontSize: tamano12),
                 ),
               ),
           ],
@@ -457,22 +453,19 @@ class _SeccionHistorial extends ConsumerWidget {
           HistorialEquipo(
             equipoId: equipo.id,
             alTocarTicket: (id) => context.go('/admin/tickets/$id'),
-            accionesMantenimiento: (ev) => Padding(
-              padding: const EdgeInsets.only(top: espacio8),
-              child: Row(
-                children: [
-                  TextButton(
-                    onPressed: () => _editar(context, ref, ev.referencia),
-                    child: const Text('Editar'),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: colorError),
-                    onPressed: () => _eliminar(context, ref, ev.referencia),
-                    child: const Text('Eliminar'),
-                  ),
-                ],
+            accionesMantenimiento: (ev) => [
+              AccionMenu(
+                etiqueta: 'Editar',
+                icono: Icons.edit_outlined,
+                alElegir: () => _editar(context, ref, ev.referencia),
               ),
-            ),
+              AccionMenu(
+                etiqueta: 'Eliminar',
+                icono: Icons.delete_outline,
+                peligro: true,
+                alElegir: () => _eliminar(context, ref, ev.referencia),
+              ),
+            ],
           ),
         ],
       ),

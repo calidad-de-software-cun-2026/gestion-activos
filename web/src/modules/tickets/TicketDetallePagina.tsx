@@ -1,21 +1,14 @@
 // Pantalla de detalle de ticket admin. Capa: módulo tickets/presentación (RF-05).
-import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Card } from '../../shared/ui/card';
 import { Button } from '../../shared/ui/button';
 import { Select } from '../../shared/ui/select';
-import { BotonConfirmar } from '../../shared/ui/confirmar';
 import { EtiquetaEstado, IndicadorPrioridad } from '../../shared/ui/badge';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { useToast } from '../../shared/ui/toast';
-import { accionesAdmin, type AccionAdmin } from './tickets.reglas';
-import {
-  useActualizarEstadoAdmin,
-  useActualizarPrioridad,
-  useAsignarAutomatico,
-  useTicket,
-} from './useTickets';
-import { DialogoAsignar } from './DialogoAsignar';
+import { accionesAdmin } from './tickets.reglas';
+import { useActualizarPrioridad, useTicket } from './useTickets';
+import { useAccionesTicket } from './useAccionesTicket';
 import { TicketFotos } from './TicketFotos';
 import { TicketSeguimiento } from './TicketSeguimiento';
 import type { PrioridadTicket } from './tickets.api';
@@ -25,16 +18,8 @@ export function TicketDetallePagina() {
   const { id = '' } = useParams();
   const { data: ticket, isLoading, error } = useTicket(id);
   const prioridadMut = useActualizarPrioridad();
-  const estadoMut = useActualizarEstadoAdmin();
-  const asignarAutoMut = useAsignarAutomatico();
+  const { ejecutar, asignarAutomatico, asignandoAuto, dialogos } = useAccionesTicket();
   const toast = useToast();
-
-  const [dialogoAsignar, setDialogoAsignar] = useState(false);
-  const [modalConfirm, setModalConfirm] = useState<null | {
-    accion: AccionAdmin;
-    titulo: string;
-    mensaje: string;
-  }>(null);
 
   if (isLoading)
     return (
@@ -51,50 +36,6 @@ export function TicketDetallePagina() {
     );
 
   const acciones = accionesAdmin(ticket.estado);
-
-  const ejecutarAccionAdmin = async (accion: AccionAdmin) => {
-    if (accion.clave === 'asignar' || accion.clave === 'reasignar') {
-      setDialogoAsignar(true);
-      return;
-    }
-    if (accion.clave === 'descartar') {
-      setModalConfirm({
-        accion,
-        titulo: 'Descartar ticket',
-        mensaje: 'El ticket se cerrará sin atender.',
-      });
-      return;
-    }
-    if (accion.clave === 'cerrar') {
-      setModalConfirm({ accion, titulo: 'Cerrar ticket', mensaje: '¿Cerrar este ticket?' });
-      return;
-    }
-    if (accion.clave === 'devolver') {
-      setModalConfirm({
-        accion,
-        titulo: 'Devolver al técnico',
-        mensaje: '¿Devolver el ticket al técnico asignado?',
-      });
-      return;
-    }
-  };
-
-  const confirmarModal = async () => {
-    if (!modalConfirm) return;
-    try {
-      const cl = modalConfirm.accion.clave;
-      if (cl === 'descartar' || cl === 'cerrar') {
-        await estadoMut.mutateAsync({ ticketId: ticket.id, estado: 'cerrado' });
-        toast.notificarExito('Ticket cerrado');
-      } else if (cl === 'devolver') {
-        await estadoMut.mutateAsync({ ticketId: ticket.id, estado: 'en_proceso' });
-        toast.notificarExito('Ticket devuelto al técnico');
-      }
-      setModalConfirm(null);
-    } catch (e) {
-      toast.notificarError(e instanceof Error ? e.message : 'Error al actualizar');
-    }
-  };
 
   return (
     <div>
@@ -116,26 +57,17 @@ export function TicketDetallePagina() {
           {ticket.estado === 'abierto' && !ticket.tecnico_id ? (
             <Button
               variante="secundario"
-              disabled={asignarAutoMut.isPending}
-              onClick={async () => {
-                try {
-                  const res = await asignarAutoMut.mutateAsync(ticket.id);
-                  toast.notificarExito(`Asignado a ${res.tecnico_nombre}`);
-                } catch (e) {
-                  toast.notificarError(
-                    e instanceof Error ? e.message : 'Error al asignar automáticamente',
-                  );
-                }
-              }}
+              disabled={asignandoAuto}
+              onClick={() => void asignarAutomatico(ticket)}
             >
-              {asignarAutoMut.isPending ? 'Asignando...' : 'Asignar automáticamente'}
+              {asignandoAuto ? 'Asignando...' : 'Asignar automáticamente'}
             </Button>
           ) : null}
           {acciones.map((acc) => (
             <Button
               key={acc.clave}
               variante={acc.peligro ? 'peligro' : 'secundario'}
-              onClick={() => ejecutarAccionAdmin(acc)}
+              onClick={() => ejecutar(ticket, acc)}
             >
               {acc.etiqueta}
             </Button>
@@ -242,21 +174,7 @@ export function TicketDetallePagina() {
         </div>
       </div>
 
-      <DialogoAsignar
-        ticketId={ticket.id}
-        tecnicoActualId={ticket.tecnico_id}
-        abierto={dialogoAsignar}
-        onCerrar={() => setDialogoAsignar(false)}
-      />
-
-      <BotonConfirmar
-        abierto={!!modalConfirm}
-        titulo={modalConfirm?.titulo ?? ''}
-        mensaje={modalConfirm?.mensaje ?? ''}
-        onCerrar={() => setModalConfirm(null)}
-        onConfirmar={confirmarModal}
-        cargando={estadoMut.isPending}
-      />
+      {dialogos}
     </div>
   );
 }

@@ -6,7 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/errores/mensaje_error.dart';
 import '../../../core/api/cliente_api.dart';
 import '../../../core/tema/tokens.dart';
+import '../../../shared/widgets/menu_acciones.dart';
 import '../../../shared/widgets/responsivo.dart';
+import '../../../shared/widgets/tabla_con_acciones.dart';
 import '../../auth/presentation/sesion_provider.dart';
 import '../data/usuarios_repositorio.dart';
 import '../domain/usuario.dart';
@@ -76,28 +78,43 @@ class _Tabla extends ConsumerWidget {
   final List<Usuario> lista;
   final String? miId;
   const _Tabla({required this.lista, required this.miId});
-  List<Widget> _acciones(BuildContext context, WidgetRef ref, Usuario u) => [
-    TextButton(
-      onPressed: () => showDialog(
-        context: context,
-        builder: (_) => _DialogoUsuario(ref: ref, usuario: u, miId: miId),
-      ),
-      child: const Text('Editar'),
-    ),
-    if (u.id != miId)
-      TextButton(
-        onPressed: () => _toggle(context, ref, u),
-        child: Text(u.activo ? 'Desactivar' : 'Activar'),
-      ),
-    if (u.id != miId && u.activo)
-      TextButton(
-        onPressed: () => showDialog(
+
+  /// Las mismas opciones en la tabla y en las tarjetas.
+  Widget _menu(BuildContext context, WidgetRef ref, Usuario u) => MenuAcciones(
+    nombre: u.nombre,
+    acciones: [
+      AccionMenu(
+        etiqueta: 'Editar',
+        icono: Icons.edit_outlined,
+        alElegir: () => showDialog(
           context: context,
-          builder: (_) => _DialogoRestablecerContrasena(ref: ref, usuario: u),
+          builder: (_) => _DialogoUsuario(ref: ref, usuario: u, miId: miId),
         ),
-        child: const Text('Restablecer clave'),
       ),
-  ];
+      if (u.id != miId && !u.activo)
+        AccionMenu(
+          etiqueta: 'Activar',
+          icono: Icons.check_circle_outline,
+          alElegir: () => _toggle(context, ref, u),
+        ),
+      if (u.id != miId && u.activo) ...[
+        AccionMenu(
+          etiqueta: 'Restablecer clave',
+          icono: Icons.key_outlined,
+          alElegir: () => showDialog(
+            context: context,
+            builder: (_) => _DialogoRestablecerContrasena(ref: ref, usuario: u),
+          ),
+        ),
+        AccionMenu(
+          etiqueta: 'Desactivar',
+          icono: Icons.block,
+          peligro: true,
+          alElegir: () => _toggle(context, ref, u),
+        ),
+      ],
+    ],
+  );
 
   Widget _estado(Usuario u) => Text(
     u.activo ? 'Activo' : 'Inactivo',
@@ -117,9 +134,9 @@ class _Tabla extends ConsumerWidget {
           return Container(
             padding: const EdgeInsets.fromLTRB(
               espacio16,
+              espacio8,
+              espacio8,
               espacio16,
-              espacio8,
-              espacio8,
             ),
             decoration: BoxDecoration(
               color: colorSuperficie,
@@ -141,7 +158,7 @@ class _Tabla extends ConsumerWidget {
                       ),
                     ),
                     _estado(u),
-                    const SizedBox(width: espacio8),
+                    _menu(context, ref, u),
                   ],
                 ),
                 const SizedBox(height: espacio4),
@@ -149,48 +166,26 @@ class _Tabla extends ConsumerWidget {
                   '${u.correo} · ${u.rol}',
                   style: const TextStyle(color: colorTextoSecundario),
                 ),
-                Wrap(spacing: 4, children: _acciones(context, ref, u)),
               ],
             ),
           );
         },
       );
     }
-    return Container(
-      decoration: BoxDecoration(
-        color: colorSuperficie,
-        border: Border.all(color: colorBorde),
-        borderRadius: BorderRadius.circular(radioTarjeta),
-      ),
-      child: SingleChildScrollView(
-        child: DataTable(
-          headingTextStyle: const TextStyle(
-            fontSize: tamano12,
-            color: colorTextoSecundario,
-            fontWeight: FontWeight.w500,
+    return TablaConAcciones(
+      columnas: const ['NOMBRE', 'CORREO', 'ROL', 'ESTADO'],
+      filas: [
+        for (final u in lista)
+          FilaConAcciones(
+            celdas: [
+              DataCell(Text(u.nombre + (u.id == miId ? ' (tú)' : ''))),
+              DataCell(Text(u.correo)),
+              DataCell(Text(u.rol)),
+              DataCell(_estado(u)),
+            ],
+            menu: _menu(context, ref, u),
           ),
-          dataTextStyle: const TextStyle(fontSize: tamano14, color: colorTexto),
-          columns: const [
-            DataColumn(label: Text('NOMBRE')),
-            DataColumn(label: Text('CORREO')),
-            DataColumn(label: Text('ROL')),
-            DataColumn(label: Text('ESTADO')),
-            DataColumn(label: Text('ACCIONES')),
-          ],
-          rows: lista.map((u) {
-            final soyYo = u.id == miId;
-            return DataRow(
-              cells: [
-                DataCell(Text(u.nombre + (soyYo ? ' (tú)' : ''))),
-                DataCell(Text(u.correo)),
-                DataCell(Text(u.rol)),
-                DataCell(_estado(u)),
-                DataCell(Row(children: _acciones(context, ref, u))),
-              ],
-            );
-          }).toList(),
-        ),
-      ),
+      ],
     );
   }
 
@@ -372,7 +367,10 @@ class _DialogoUsuarioState extends State<_DialogoUsuario> {
 class _DialogoRestablecerContrasena extends StatefulWidget {
   final WidgetRef ref;
   final Usuario usuario;
-  const _DialogoRestablecerContrasena({required this.ref, required this.usuario});
+  const _DialogoRestablecerContrasena({
+    required this.ref,
+    required this.usuario,
+  });
   @override
   State<_DialogoRestablecerContrasena> createState() =>
       _DialogoRestablecerContrasenaState();

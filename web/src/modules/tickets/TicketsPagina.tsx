@@ -1,6 +1,7 @@
 // Pantalla de lista de tickets admin. Capa: módulo tickets/presentación (RF-05).
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { CircleCheck, CircleX, Eye, Undo2, UserPlus, WandSparkles } from 'lucide-react';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
 import { Select } from '../../shared/ui/select';
@@ -8,11 +9,21 @@ import { Skeleton } from '../../shared/ui/skeleton';
 import { EtiquetaEstado, IndicadorPrioridad } from '../../shared/ui/badge';
 import { EstadoVacio } from '../../shared/ui/vacio';
 import { Paginacion } from '../../shared/ui/paginacion';
-import { TablaDatos } from '../../shared/ui/tabla';
+import { TablaDatos, type Columna } from '../../shared/ui/tabla';
+import { MenuAcciones, type AccionMenu } from '../../shared/ui/menuAcciones';
+import { accionesAdmin } from './tickets.reglas';
+import { useAccionesTicket } from './useAccionesTicket';
 import { useTicketsPagina } from './useTickets';
 import type { Ticket } from './tickets.api';
 
 const POR_PAGINA = 20;
+const ICONO_ACCION = {
+  asignar: UserPlus,
+  reasignar: UserPlus,
+  devolver: Undo2,
+  cerrar: CircleCheck,
+  descartar: CircleX,
+};
 
 function formatearFechaRelativa(iso: string) {
   const diff = Date.now() - new Date(iso).getTime();
@@ -77,7 +88,27 @@ export function TicketsPagina() {
   const claveTabla = `${paginaActual}-${isPlaceholderData ? 'cargando' : dataUpdatedAt}`;
   const animarEntrada = !isPlaceholderData;
 
-  const columnas = [
+  const { ejecutar, asignarAutomatico, dialogos } = useAccionesTicket();
+  const accionesDe = (t: Ticket): AccionMenu[] => [
+    { etiqueta: 'Ver detalle', icono: Eye, to: `/tickets/${t.id}` },
+    ...(t.estado === 'abierto' && !t.tecnico_id
+      ? [
+          {
+            etiqueta: 'Asignar automáticamente',
+            icono: WandSparkles,
+            onElegir: () => void asignarAutomatico(t),
+          },
+        ]
+      : []),
+    ...accionesAdmin(t.estado).map((accion) => ({
+      etiqueta: accion.etiqueta,
+      icono: ICONO_ACCION[accion.clave as keyof typeof ICONO_ACCION],
+      peligro: accion.peligro,
+      onElegir: () => ejecutar(t, accion),
+    })),
+  ];
+
+  const columnas: Columna<Ticket>[] = [
     {
       clave: 'equipo',
       encabezado: 'Equipo',
@@ -91,7 +122,10 @@ export function TicketsPagina() {
       clave: 'descripcion',
       encabezado: 'Descripción',
       renderizar: (t: Ticket) => (
-        <span className="block max-w-[320px] truncate text-texto-secundario" title={t.descripcion}>
+        <span
+          className="block max-w-[200px] truncate xl:max-w-[320px] text-texto-secundario"
+          title={t.descripcion}
+        >
           {t.descripcion}
         </span>
       ),
@@ -125,6 +159,18 @@ export function TicketsPagina() {
       encabezado: 'Creado',
       renderizar: (t: Ticket) => (
         <span className="text-texto-secundario">{formatearFechaRelativa(t.creado_en)}</span>
+      ),
+    },
+    {
+      clave: 'acciones',
+      encabezado: 'Acciones',
+      alineacion: 'derecha',
+      fija: true,
+      renderizar: (t: Ticket) => (
+        <MenuAcciones
+          nombre={`el ticket de ${t.equipo?.codigo ?? 'equipo'}`}
+          acciones={accionesDe(t)}
+        />
       ),
     },
   ];
@@ -233,6 +279,7 @@ export function TicketsPagina() {
           </div>
         )}
       </Card>
+      {dialogos}
     </div>
   );
 }

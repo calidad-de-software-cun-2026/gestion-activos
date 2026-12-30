@@ -1,6 +1,7 @@
 // Pantalla de equipos admin. Capa: módulo equipos/presentación (RF-03/RF-04).
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CircleCheck, CircleX, Eye, QrCode, Undo2, UserPlus, Wrench } from 'lucide-react';
 import { Button } from '../../shared/ui/button';
 import { Card } from '../../shared/ui/card';
 import { Input } from '../../shared/ui/input';
@@ -11,6 +12,7 @@ import { EstadoVacio } from '../../shared/ui/vacio';
 import { Paginacion } from '../../shared/ui/paginacion';
 import { TablaDatos, type Columna } from '../../shared/ui/tabla';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
+import { MenuAcciones, type AccionMenu } from '../../shared/ui/menuAcciones';
 import { useToast } from '../../shared/ui/toast';
 import { useActualizarEquipo, useEquiposPagina, useQrEquipo } from './useEquipos';
 import {
@@ -33,7 +35,6 @@ const CAMBIOS: Record<AccionEquipo, EquipoActualizar> = {
   disponible: { estado: 'disponible' },
   devolver: { estado: 'disponible', asignado_a: null },
 };
-const BOTON = 'px-3 py-1.5 text-[12px]';
 
 /** Página de gestión de equipos. Usada por ruta /equipos (RF-03). */
 export function EquiposPagina() {
@@ -125,15 +126,37 @@ export function EquiposPagina() {
   const animarEntrada = !isPlaceholderData;
 
   const seleccionados = Object.keys(seleccion).length;
-  const accion = (e: Equipo, a: AccionEquipo, texto: string) => (
-    <Button
-      variante="secundario"
-      className={BOTON}
-      onClick={() => setConfirmar({ equipo: e, accion: a })}
-    >
-      {texto}
-    </Button>
-  );
+  const accionesDe = (e: Equipo): AccionMenu[] => {
+    const pedir = (accion: AccionEquipo) => () => setConfirmar({ equipo: e, accion });
+    const acciones: AccionMenu[] = [
+      { etiqueta: 'Ver detalle', icono: Eye, to: `/equipos/${e.id}` },
+      { etiqueta: 'Ver QR', icono: QrCode, onElegir: () => void abrirQr(e) },
+    ];
+    if (e.estado !== 'dado_de_baja')
+      acciones.push({ etiqueta: 'Asignar', icono: UserPlus, onElegir: () => setAsignando(e) });
+    if (e.asignado_a)
+      acciones.push({ etiqueta: 'Devolver', icono: Undo2, onElegir: pedir('devolver') });
+    if (e.estado !== 'en_mantenimiento' && e.estado !== 'dado_de_baja')
+      acciones.push({
+        etiqueta: 'Enviar a mantenimiento',
+        icono: Wrench,
+        onElegir: pedir('mantenimiento'),
+      });
+    if (e.estado === 'en_mantenimiento')
+      acciones.push({
+        etiqueta: 'Marcar disponible',
+        icono: CircleCheck,
+        onElegir: pedir('disponible'),
+      });
+    if (e.estado !== 'asignado' && e.estado !== 'dado_de_baja')
+      acciones.push({
+        etiqueta: 'Dar de baja',
+        icono: CircleX,
+        peligro: true,
+        onElegir: pedir('baja'),
+      });
+    return acciones;
+  };
 
   const columnas: Columna<Equipo>[] = [
     {
@@ -199,26 +222,8 @@ export function EquiposPagina() {
       clave: 'acciones',
       encabezado: 'Acciones',
       alineacion: 'derecha',
-      renderizar: (e) => (
-        <div className="flex justify-end gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
-          <Button variante="secundario" className={BOTON} onClick={() => abrirQr(e)}>
-            QR
-          </Button>
-          {e.estado !== 'dado_de_baja' ? (
-            <Button variante="secundario" className={BOTON} onClick={() => setAsignando(e)}>
-              Asignar
-            </Button>
-          ) : null}
-          {e.asignado_a ? accion(e, 'devolver', 'Devolver') : null}
-          {e.estado !== 'en_mantenimiento' && e.estado !== 'dado_de_baja'
-            ? accion(e, 'mantenimiento', 'Mantenimiento')
-            : null}
-          {e.estado === 'en_mantenimiento' ? accion(e, 'disponible', 'Disponible') : null}
-          {e.estado !== 'asignado' && e.estado !== 'dado_de_baja'
-            ? accion(e, 'baja', 'Dar de baja')
-            : null}
-        </div>
-      ),
+      fija: true,
+      renderizar: (e) => <MenuAcciones nombre={e.codigo} acciones={accionesDe(e)} />,
     },
   ];
 

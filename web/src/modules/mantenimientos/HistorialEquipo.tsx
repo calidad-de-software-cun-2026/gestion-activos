@@ -1,9 +1,10 @@
 // Componente de historial de equipo. Capa: módulo mantenimientos (RF-09, RF-10).
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Pencil, Trash2 } from 'lucide-react';
 import { Card } from '../../shared/ui/card';
 import { Badge, EtiquetaEstado } from '../../shared/ui/badge';
-import { Button } from '../../shared/ui/button';
+import { MenuAcciones } from '../../shared/ui/menuAcciones';
 import { BotonConfirmar } from '../../shared/ui/confirmar';
 import { Skeleton } from '../../shared/ui/skeleton';
 import { EstadoVacio } from '../../shared/ui/vacio';
@@ -121,11 +122,33 @@ export function HistorialEquipo({
                     )}
                     <span className="text-[12px] text-texto-secundario">{fechaFormateada}</span>
                   </div>
-                  <div className="text-[13px] text-texto-secundario">
-                    Responsable:{' '}
-                    <span className="font-medium text-texto">
-                      {ev.responsable || 'Sin técnico'}
+                  <div className="flex items-center gap-1 text-[13px] text-texto-secundario">
+                    <span>
+                      Responsable:{' '}
+                      <span className="font-medium text-texto">
+                        {ev.responsable || 'Sin técnico'}
+                      </span>
                     </span>
+                    {esAdmin && ev.origen === 'mantenimiento' ? (
+                      <div className="-my-2 -mr-2">
+                        <MenuAcciones
+                          nombre={`el mantenimiento del ${fechaFormateada}`}
+                          acciones={[
+                            {
+                              etiqueta: 'Editar',
+                              icono: Pencil,
+                              onElegir: () => onEditarMantenimiento?.(ev.referencia),
+                            },
+                            {
+                              etiqueta: 'Eliminar',
+                              icono: Trash2,
+                              peligro: true,
+                              onElegir: () => setMantenimientoAEliminar(ev.referencia),
+                            },
+                          ]}
+                        />
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 
@@ -134,33 +157,6 @@ export function HistorialEquipo({
                   <p className="mt-1 line-clamp-2 text-[14px] text-texto-secundario">
                     {ev.detalle}
                   </p>
-                ) : null}
-
-                {esAdmin && ev.origen === 'mantenimiento' ? (
-                  <div className="mt-3 flex gap-2 border-t border-borde pt-2">
-                    <Button
-                      type="button"
-                      variante="secundario"
-                      className="text-[12px] px-2 py-1"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onEditarMantenimiento?.(ev.referencia);
-                      }}
-                    >
-                      Editar
-                    </Button>
-                    <Button
-                      type="button"
-                      variante="peligro"
-                      className="text-[12px] px-2 py-1"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setMantenimientoAEliminar(ev.referencia);
-                      }}
-                    >
-                      Eliminar
-                    </Button>
-                  </div>
                 ) : null}
               </Card>
             );
